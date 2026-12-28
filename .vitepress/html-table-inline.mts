@@ -35,7 +35,7 @@ export default function htmlTableInline(md: Markdown) {
             return `${open}${inner}${close}`
           }
           const normalized = inner.replace(/\s+/g, ' ').trim()
-          return `${open}${md.renderInline(normalized, {})}${close}`
+          return `${open}${md.renderInline(normalized, { bookSearch: state.env.bookSearch })}${close}`
         },
       )
     }

@@ -190,8 +190,6 @@ PTEAddr = (PDE.PFN << SHIFT) + (PTIndex * sizeof(PTE))
 
 为了总结使用两级页表的地址转换的整个过程，我们再次以算法形式展示控制流（见[图 20.4](#fig-20-4)）。该图显示了每个内存引用在硬件中发生的情况（假设硬件管理的 TLB）。
 
-从图中可以看到，在任何复杂的多级页表访问发生之前，硬件首先检查 TLB。在命中时，物理地址直接形成，而不像之前一样访问页表。只有在 TLB 未命中时，硬件才需要执行完整的多级查找。在这条路径上，可以看到传统的两级页表的成本：两次额外的内存访问来查找有效的转换映射。
-
 ````c:line-numbers=1
 VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 (Success, TlbEntry) = TLB_Lookup(VPN)

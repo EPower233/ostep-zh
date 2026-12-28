@@ -225,13 +225,20 @@ Let us now analyze RAID-4. From a capacity standpoint, RAID-4 uses 1 disk for pa
 
 Reliability is also quite easy to understand: RAID-4 tolerates 1 disk failure and no more. If more than one disk is lost, there is simply no way to reconstruct the lost data.
 
+| Disk 0 | Disk 1 | Disk 2 | Disk 3 | Disk 4 |
+| :---: | :---: | :---: | :---: | :---: |
+| **0** | **1** | **2** | **3** | **P0** |
+| 4 | 5 | 6 | 7 | P1 |
+| 8 | 9 | 10 | 11 | P2 |
+| 12 | 13 | 14 | 15 | P3 |
+
 <p id="fig-38-5" class="figure-caption"><em>Figure 38.5: Full-stripe Writes In RAID-4</em></p>
 
 Finally, there is performance. This time, let us start by analyzing steadystate throughput. Sequential read performance can utilize all of the disks except for the parity disk, and thus deliver a peak effective bandwidth of (N − 1) · S MB/s (an easy case).
 
 To understand the performance of sequential writes, we must first understand how they are done. When writing a big chunk of data to disk, RAID-4 can perform a simple optimization known as a full-stripe write. For example, imagine the case where the blocks 0, 1, 2, and 3 have been sent to the RAID as part of a write request ([Figure 38.5](#fig-38-5)).
 
-In this case, the RAID can simply calculate the new value of P0 (by performing an XOR across the blocks 0, 1, 2, and 3) and then write all of the blocks (including the parity block) to the five disks above in parallel (highlighted in gray in the figure). Thus, full-stripe writes are the most efficient way for RAID-4 to write to disk.
+In this case, the RAID can simply calculate the new value of P0 (by performing an XOR across the blocks 0, 1, 2, and 3) and then write all of the blocks (including the parity block) to the five disks above in parallel (shown in bold in the figure). Thus, full-stripe writes are the most efficient way for RAID-4 to write to disk.
 
 Once we understand the full-stripe write, calculating the performance of sequential writes on RAID-4 is easy; the effective bandwidth is also (N −1)·S MB/s. Even though the parity disk is constantly in use during the operation, the client does not gain performance advantage from it.
 

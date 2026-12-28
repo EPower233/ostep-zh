@@ -4,7 +4,7 @@
 
 One of the first uses of distributed client/server computing was in the realm of distributed file systems. In such an environment, there are a number of client machines and one server (or a few); the server stores the data on its disks, and clients request data through well-formed protocol messages. [Figure 48.1](#fig-48-1) depicts the basic setup.
 
-![Figure 49.1: A Generic Client/Server System](/figures/en/dist-nfs/p1-4.svg)
+![Figure 48.1: A Generic Client/Server System](/figures/en/dist-nfs/p1-4.svg)
 
 <p id="fig-48-1" class="figure-caption"><em>Figure 48.1: A Generic Client/Server System</em></p>
 

@@ -17,6 +17,12 @@
     }
   }
   use:not([fill]), text:not([fill]) { fill: var(--fg); }
+  /* Preserve the short foreground bursts and the longer CPU-bound spans. */
+  g > path[transform]:not([fill]) { fill: var(--fg); }
+  g > path[fill="var(--surface)"] { fill: #3579bf; stroke: #3579bf; stroke-width: .7; }
+  @media (prefers-color-scheme: dark) {
+    g > path[fill="var(--surface)"] { fill: #63aeff; stroke: #63aeff; }
+  }
 </style>
 <defs>
 <clipPath id="clip_1">

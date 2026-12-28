@@ -1,256 +1,297 @@
-export interface AnchorPair {
-  yL: number
-  yR: number
-}
-
-const ANCHOR_SELECTOR = 'h1, h2, h3, h4, h5, h6, li, .github-alert, p[id^=fig-], p[id^=table-], div[id^=fig-], div[id^=table-], span[id^=ref-]'
-const READING_INSET = 12
 export interface NamedLandmark { id: string; zh: string; en: string }
+export interface Alignment {
+  landmarks: NamedLandmark[]
+  fragments: Record<string, string>
+}
+type Language = 'zh' | 'en'
+type AnchorPair = { yL: number; yR: number }
+const HEADINGS = 'h1,h2,h3,h4,h5,h6'
+const READING_INSET = 12
+
+export function hashFor(id: string) {
+  return '#' + encodeURIComponent(id).replace(/\*/g, '%2A')
+}
 
 function labelKey(text: string) {
   return text.normalize('NFC').replace(/\u200b/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
 }
 
-function anchorKey(el: HTMLElement, named: Map<string, string>): string | null {
-  if (el.id && /^(?:fig|table|ref)-/.test(el.id)) {
-    return 'id:' + el.id.replace(/^table-/, 'fig-')
-  }
-  if (el.tagName === 'SPAN') {
-    const target = named.get(labelKey('#' + el.id))
-    return target ? 'named:' + target : null
-  }
+function anchorLabel(el: HTMLElement) {
   let label: Element | null = el
   if (el.tagName === 'LI') {
     label = el.querySelector(':scope > a:first-child, :scope > strong:first-child, :scope > p:first-child > a:first-child, :scope > p:first-child > strong:first-child')
-    const text = label?.textContent?.trim() ?? ''
-    const key = named.get(labelKey(text))
-    if (key) return 'named:' + key
-    const chapter = text.match(/^(?:第\s*(\d+)\s*章|Chapter\s+(\d+)\b)/i)
-    return chapter ? 'chapter-item:' + (chapter[1] ?? chapter[2]) : null
+  } else if (el.classList.contains('github-alert')) {
+    label = el.querySelector(':scope > .custom-block-title')
   }
-  if (el.classList.contains('github-alert')) label = el.querySelector(':scope > .custom-block-title')
-  const text = (label?.textContent ?? '').replace(/\u200b/g, '').replace(/\s+/g, ' ').trim()
-  if (el.tagName === 'H1') return 'h1'
-  const key = named.get(labelKey(text))
-  if (key) return 'named:' + key
-  let m = text.match(/^(?:图|Figure)\s*(\d+)\s*[.\-–]\s*(\d+)([a-z])?/i)
-  if (m) return `fig:${m[1]}-${m[2]}${(m[3] || '').toLowerCase()}`
-  m = text.match(/^(?:表|Table)\s*(\d+)\s*[.\-–]\s*(\d+)/i)
-  if (m) return `tab:${m[1]}-${m[2]}`
-  m = text.match(/^(?:练习题|Practice Problem)\s*(\d+\.\d+)/i)
-  if (m) return `ex:${m[1]}`
-  m = text.match(/^(?:家庭作业|作业|Homework(?:\s+Problem)?)\s*(\d+\.\d+)/i)
-  if (m) return `hw:${m[1]}`
-  m = text.match(/^(?:答案|Solution|Answer)\s*(\d+\.\d+)/i)
-  if (m) return `solution:${m[1]}`
-  m = text.match(/^(?:文献|Reference)\s*(\d+)\b/i)
-  if (m) return `reference:${m[1]}`
-  m = text.match(/^(?:代码清单|(?:Code )?Listing)\s+([\w.-]+)/i)
-  if (m) return `listing:${m[1].toLowerCase()}`
-  m = text.match(/^(\d+)\.\s+/)
-  if (m) return `item:${m[1]}`
-  m = text.match(/^(?:情况|Case)\s*(\d+)\s*[:：]/i)
-  if (m) return `case:${m[1]}`
-  m = text.match(/^(?:附录\s*)?([A-Z]?\d*(?:\.\d+)+)(?=\s|$|[^\d.])/)
-  if (m) return `sec:${m[1]}`
-  if (text === '参考资料' || /^references$/i.test(text)) return 'sec:references'
-  if (text.startsWith('作业') || /^homework\b/i.test(text)) return 'sec:homework'
-  if (text === '问题' || /^questions$/i.test(text)) return 'sec:questions'
-  return el.id ? 'id:' + el.id : null
+  return labelKey(label?.textContent ?? '')
 }
 
-function collectAnchors(container: HTMLElement, named: Map<string, string>): Map<string, number> {
-  const rootRect = container.getBoundingClientRect()
-  const scrollTop = container.scrollTop
-  const seen = new Set<string>()
-  const out = new Map<string, number>()
-  let section = ''
-  for (const el of container.querySelectorAll<HTMLElement>(ANCHOR_SELECTOR)) {
-    let base = anchorKey(el, named)
-    if (!base) continue
-    if (base.startsWith('sec:')) section = base
-    if (base.startsWith('case:')) base = `${section}/${base}`
-    if (seen.has(base)) {
-      out.delete(base)
+// Keep the original ID for matching and for links copied from the peer page.
+// Its live DOM IDs must never steal the primary article's hash or SVG references.
+export function isolatePeerIds(root: HTMLElement) {
+  const ids = new Map<string, string>()
+  const taken = new Set<string>()
+  for (const el of root.querySelectorAll<HTMLElement>('[id]')) {
+    if (!el.id) continue
+    let id = 'bilingual-peer-' + el.id
+    while (document.getElementById(id) || taken.has(id)) id = '_' + id
+    taken.add(id)
+    if (!ids.has(el.id)) ids.set(el.id, id)
+    el.dataset.bilingualId = el.id
+    el.id = id
+  }
+  for (const el of root.querySelectorAll('*')) {
+    for (const attr of Array.from(el.attributes)) {
+      if (/^(for|headers|aria-labelledby|aria-describedby|aria-controls|aria-owns)$/.test(attr.name)) {
+        attr.value = attr.value.split(/\s+/).map(id => ids.get(id) ?? id).join(' ')
+      } else if (el.localName !== 'a' && /^(href|xlink:href)$/.test(attr.name) && attr.value.startsWith('#')) {
+        const id = ids.get(attr.value.slice(1))
+        if (id) attr.value = '#' + id
+      } else if (attr.value.includes('url(#')) {
+        attr.value = attr.value.replace(/url\(#([^)]+)\)/g, (raw, id) => ids.has(id) ? 'url(#' + ids.get(id) + ')' : raw)
+      }
+    }
+  }
+}
+
+function unique<T>(map: Map<string, T | null>, key: string, value: T | null) {
+  if (key) map.set(key, map.has(key) ? null : value)
+}
+
+// Both directions use the Chinese page's map. Explicit endpoints are reserved
+// even when their counterpart is absent or ambiguous. Never guess by section number.
+export function articleAnchors(root: HTMLElement, lang: Language, alignment: Alignment) {
+  const fragments = new Map<string, string | null>()
+  const names = new Map<string, string | null>()
+  for (const [zh, en] of Object.entries(alignment.fragments)) {
+    unique(fragments, lang === 'zh' ? zh : en, zh && en ? 'fragment:' + zh : null)
+  }
+  for (const item of alignment.landmarks) {
+    unique(names, labelKey(item[lang]), item.id ? 'named:' + item.id : null)
+  }
+  const anchors = new Map<string, HTMLElement | null>()
+  const elements = root.querySelectorAll<HTMLElement>(HEADINGS + ',li,.github-alert,[id]')
+  for (const el of elements) {
+    const id = el.dataset.bilingualId ?? el.id
+    if (fragments.has(id)) {
+      const key = fragments.get(id)
+      if (key) unique(anchors, key, el)
       continue
     }
-    seen.add(base)
-    out.set(base, el.getBoundingClientRect().top - rootRect.top + scrollTop)
+    if (names.size && el.matches(HEADINGS + ',li,.github-alert')) {
+      const label = anchorLabel(el)
+      if (names.has(label)) {
+        const key = names.get(label)
+        if (key) unique(anchors, key, el)
+        continue
+      }
+    }
+    if (id && !el.closest('svg') && !/^_?\d+(?:[-.]\d+)*$/.test(id)) unique(anchors, 'id:' + id, el)
   }
-  return out
+  return anchors
 }
 
-function buildAnchorPairs(leftEl: HTMLElement, rightEl: HTMLElement, landmarks: NamedLandmark[]): AnchorPair[] {
-  const left = collectAnchors(leftEl, new Map(landmarks.map(item => [labelKey(item.zh), item.id])))
-  const right = collectAnchors(rightEl, new Map(landmarks.map(item => [labelKey(item.en), item.id])))
-  const maxL = Math.max(0, leftEl.scrollHeight - leftEl.clientHeight)
-  const maxR = Math.max(0, rightEl.scrollHeight - rightEl.clientHeight)
-
-  const pairs: AnchorPair[] = [{ yL: 0, yR: 0 }]
-  // Walk the left anchors in document order; keep only shared keys that are
-  // monotonic in both panes.
-  const ordered = [...left.entries()].sort((a, b) => a[1] - b[1])
-  for (const [key, rawL] of ordered) {
-    const rawR = right.get(key)
-    if (rawR === undefined) continue
-    const yL = Math.max(0, Math.min(rawL - READING_INSET, maxL))
-    const yR = Math.max(0, Math.min(rawR - READING_INSET, maxR))
-    const prev = pairs[pairs.length - 1]
-    if (yL > prev.yL + 1 && yR > prev.yR + 1) {
-      pairs.push({ yL, yR })
-    }
+function findFragment(root: HTMLElement, hash: string) {
+  if (hash.length < 2) return null
+  try {
+    const id = CSS.escape(decodeURIComponent(hash.slice(1)))
+    const selector = root.classList.contains('bilingual-peer-pane') ? '[data-bilingual-id="' + id + '"]' : '#' + id
+    const matches = root.querySelectorAll<HTMLElement>(selector)
+    return matches.length === 1 ? matches[0] : null
+  } catch {
+    return null
   }
-  const prev = pairs[pairs.length - 1]
-  if (maxL > prev.yL || maxR > prev.yR) {
-    pairs.push({ yL: maxL, yR: maxR })
+}
+
+export function readingTarget(root: HTMLElement, split: boolean, offset: number) {
+  const top = split ? root.getBoundingClientRect().top + READING_INSET : offset
+  const bottom = split ? root.getBoundingClientRect().bottom : window.innerHeight
+  const hashTarget = findFragment(root, location.hash)
+  const scroll = split ? root.scrollTop : window.scrollY
+  if (hashTarget) {
+    const rect = hashTarget.getBoundingClientRect()
+    if (!scroll || (rect.bottom >= top - 3 && rect.top < bottom)) return hashTarget
+  }
+  if (!scroll) return null
+  let current: HTMLElement | null = null
+  for (const heading of root.querySelectorAll<HTMLElement>(HEADINGS)) {
+    if (heading.getBoundingClientRect().top > top + 32) break
+    current = heading
+  }
+  return current
+}
+
+export function position(pane: HTMLElement, el: HTMLElement) {
+  return pane.scrollTop + el.getBoundingClientRect().top - pane.getBoundingClientRect().top - READING_INSET
+}
+
+function buildAnchorPairs(left: HTMLElement, right: HTMLElement, matches: Map<HTMLElement, HTMLElement>): AnchorPair[] {
+  const maxL = Math.max(0, left.scrollHeight - left.clientHeight)
+  const maxR = Math.max(0, right.scrollHeight - right.clientHeight)
+  const pairs: AnchorPair[] = [{ yL: 0, yR: 0 }, { yL: maxL, yR: maxR }]
+  // Explicit pairs were inserted first. A shared ID can only subdivide an
+  // existing interval, never displace a reviewed landmark or reverse scrolling.
+  for (const [zh, en] of matches) {
+    const yL = position(left, zh)
+    const yR = position(right, en)
+    const i = pairs.findIndex(pair => pair.yL >= yL)
+    if (i > 0 && yL > pairs[i - 1].yL + 1 && yL < pairs[i].yL - 1 &&
+        yR > pairs[i - 1].yR + 1 && yR < pairs[i].yR - 1) {
+      pairs.splice(i, 0, { yL, yR })
+    }
   }
   return pairs
 }
 
-function interpolate(y: number, pairs: AnchorPair[], fromLeft: boolean): number {
-  if (pairs.length <= 1) return y
-  for (let i = 0; i < pairs.length - 1; i++) {
-    const a = pairs[i]
-    const b = pairs[i + 1]
-    const s0 = fromLeft ? a.yL : a.yR
-    const s1 = fromLeft ? b.yL : b.yR
-    const t0 = fromLeft ? a.yR : a.yL
-    const t1 = fromLeft ? b.yR : b.yL
-    if (y >= s0 && y <= s1) {
-      const span = s1 - s0
-      const ratio = span > 0 ? (y - s0) / span : 0
-      return t0 + ratio * (t1 - t0)
-    }
+function interpolate(y: number, pairs: AnchorPair[], fromLeft: boolean) {
+  const s = fromLeft ? 'yL' : 'yR'
+  const t = fromLeft ? 'yR' : 'yL'
+  if (y <= 0) return 0
+  for (let i = 1; i < pairs.length; i++) {
+    const a = pairs[i - 1], b = pairs[i]
+    if (y <= b[s]) return a[t] + (y - a[s]) / (b[s] - a[s]) * (b[t] - a[t])
   }
-  const last = pairs[pairs.length - 1]
-  return fromLeft ? last.yR : last.yL
+  return pairs[pairs.length - 1][t]
+}
+
+function pathKey(path: string) {
+  try { path = decodeURIComponent(path) } catch { /* keep the literal path */ }
+  return path.replace(/\/index(?:\.html)?$/, '/').replace(/\.html$/, '')
 }
 
 export function initBilingualSync(
-  leftEl: HTMLElement,
-  rightEl: HTMLElement,
+  left: HTMLElement,
+  right: HTMLElement,
   leftUrl: string,
   rightUrl: string,
-  landmarks: NamedLandmark[] = [],
-  primary: 'left' | 'right' = 'left',
-): () => void {
-  let pairs = buildAnchorPairs(leftEl, rightEl, landmarks)
-  let activePane: 'left' | 'right' | null = null
-  let rafId = 0
+  alignment: Alignment,
+  primary: HTMLElement,
+  initialTarget: HTMLElement | null,
+) {
+  const zh = articleAnchors(left, 'zh', alignment)
+  const en = articleAnchors(right, 'en', alignment)
+  const matches = new Map<HTMLElement, HTMLElement>()
+  for (const prefix of ['fragment:', 'named:', 'id:']) {
+    for (const [key, source] of zh) {
+      const dest = en.get(key)
+      if (source && dest && key.startsWith(prefix)) matches.set(source, dest)
+    }
+  }
+  const reverse = new Map([...matches].map(([l, r]) => [r, l]))
+  const peerOf = (pane: HTMLElement, source: HTMLElement) => (pane === left ? matches : reverse).get(source)
+  let pairs = buildAnchorPairs(left, right, matches)
+  let active: HTMLElement | null = null
+  let pinned: { pane: HTMLElement; target: HTMLElement } | null = null
+  let jumpFrame = 0
+  let scrollFrame = 0
 
-  const refresh = () => {
-    pairs = buildAnchorPairs(leftEl, rightEl, landmarks)
+  function align(pane: HTMLElement, target?: HTMLElement) {
+    const other = pane === left ? right : left
+    const peer = target && peerOf(pane, target)
+    other.scrollTop = peer ? position(other, peer) : interpolate(pane.scrollTop, pairs, pane === left)
   }
 
-  const syncFrom = (source: 'left' | 'right') => {
-    if (activePane !== source) return
-    cancelAnimationFrame(rafId)
-    rafId = requestAnimationFrame(() => {
-      if (activePane !== source) return
-      if (source === 'left') {
-        rightEl.scrollTop = interpolate(leftEl.scrollTop, pairs, true)
-      } else {
-        leftEl.scrollTop = interpolate(rightEl.scrollTop, pairs, false)
-      }
+  function moveTo(pane: HTMLElement, target: HTMLElement | null) {
+    active = null
+    pinned = target ? { pane, target } : null
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    pane.scrollTop = target ? position(pane, target) : 0
+    align(pane, target ?? undefined)
+  }
+
+  // VitePress scrolls the outer window in its next animation frame. Wait for
+  // that write before positioning the inner pane (also for keyboard search).
+  function followHash() {
+    cancelAnimationFrame(jumpFrame)
+    jumpFrame = requestAnimationFrame(() => {
+      jumpFrame = requestAnimationFrame(() => {
+        const target = findFragment(primary, location.hash)
+        if (target || !location.hash) moveTo(primary, target)
+      })
     })
   }
 
-  const setLeftActive = () => { activePane = 'left' }
-  const setRightActive = () => { activePane = 'right' }
-  const onLeftScroll = () => syncFrom('left')
-  const onRightScroll = () => syncFrom('right')
+  // Repeating the same search result or outline link emits no hashchange.
+  function repeatLink(event: MouseEvent) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element && event.target.closest('a[href]')
+    if (!link || link.closest('.vp-raw, [download], [target]') || !(link instanceof HTMLAnchorElement)) return
+    if (link.hash && link.href === location.href) followHash()
+  }
 
-  const findFragment = (container: HTMLElement, hash: string) => {
-    try {
-      return hash ? container.querySelector<HTMLElement>('#' + CSS.escape(decodeURIComponent(hash.slice(1)))) : null
-    } catch {
-      return null
-    }
-  }
-  const moveTo = (container: HTMLElement, target: HTMLElement, side: 'left' | 'right') => {
-    activePane = side
-    container.scrollTop += target.getBoundingClientRect().top - container.getBoundingClientRect().top - READING_INSET
-    syncFrom(side)
-  }
-  const scrollToArticleFragment = (container: HTMLElement, article: string, side: 'left' | 'right') => {
-    const articleUrl = new URL(article, location.origin)
-    const pathKey = (pathname: string) => pathname.replace(/(?:^|\/)index\.html$/, '/').replace(/\.html$/, '')
+  function bindPane(pane: HTMLElement, article: string) {
+    const page = new URL(article, location.origin)
     const handled = new Map<HTMLAnchorElement, HTMLElement>()
-    for (const link of container.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-      if (link.classList.contains('vp-raw') || link.hasAttribute('target') || link.hasAttribute('download')) continue
-      const url = new URL(link.href)
-      if (url.origin !== articleUrl.origin || pathKey(url.pathname) !== pathKey(articleUrl.pathname) || !url.hash) continue
-      const target = findFragment(container, url.hash)
+    for (const link of pane.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+      if (link.closest('.vp-raw') || link.hasAttribute('target') || link.hasAttribute('download')) continue
+      const url = new URL(link.getAttribute('href')!, page)
+      if (url.origin !== page.origin || pathKey(url.pathname) !== pathKey(page.pathname)) continue
+      const target = findFragment(pane, url.hash)
       if (!target) continue
       handled.set(link, target)
-      // VitePress's normal hash jump scrolls the window. Here each article scrolls independently.
       link.classList.add('vp-raw')
     }
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       if (!(event.target instanceof Element)) return
       const link = event.target.closest('a')
-      const target = link ? handled.get(link) : undefined
+      const target = link && handled.get(link)
       if (!target) return
       event.preventDefault()
-      moveTo(container, target, side)
+      const mainTarget = pane === primary ? target : peerOf(pane, target)
+      if (mainTarget?.id) {
+        const hash = hashFor(mainTarget.id)
+        if (location.hash !== hash) history.pushState({}, '', hash)
+      }
+      moveTo(pane, target)
     }
-    container.addEventListener('click', onClick)
+    const activate = () => {
+      pinned = null
+      active = pane
+    }
+    const onScroll = () => {
+      if (active !== pane) return
+      cancelAnimationFrame(scrollFrame)
+      scrollFrame = requestAnimationFrame(() => { if (active === pane) align(pane) })
+    }
+    const events = ['wheel', 'pointerdown', 'touchstart', 'keydown']
+    for (const event of events) pane.addEventListener(event, activate, { passive: true })
+    pane.addEventListener('scroll', onScroll, { passive: true })
+    pane.addEventListener('click', onClick)
     return () => {
-      container.removeEventListener('click', onClick)
+      for (const event of events) pane.removeEventListener(event, activate)
+      pane.removeEventListener('scroll', onScroll)
+      pane.removeEventListener('click', onClick)
       for (const link of handled.keys()) link.classList.remove('vp-raw')
     }
   }
-  const cleanLeftLinks = scrollToArticleFragment(leftEl, leftUrl, 'left')
-  const cleanRightLinks = scrollToArticleFragment(rightEl, rightUrl, 'right')
-  const primaryPane = primary === 'left' ? leftEl : rightEl
-  const initialTarget = findFragment(primaryPane, location.hash)
-  if (initialTarget) moveTo(primaryPane, initialTarget, primary)
 
-  leftEl.addEventListener('pointerenter', setLeftActive, { passive: true })
-  leftEl.addEventListener('wheel', setLeftActive, { passive: true })
-  leftEl.addEventListener('touchstart', setLeftActive, { passive: true })
-  leftEl.addEventListener('focusin', setLeftActive)
-  leftEl.addEventListener('scroll', onLeftScroll, { passive: true })
-
-  rightEl.addEventListener('pointerenter', setRightActive, { passive: true })
-  rightEl.addEventListener('wheel', setRightActive, { passive: true })
-  rightEl.addEventListener('touchstart', setRightActive, { passive: true })
-  rightEl.addEventListener('focusin', setRightActive)
-  rightEl.addEventListener('scroll', onRightScroll, { passive: true })
-
-  const ro = new ResizeObserver(refresh)
-  ro.observe(leftEl)
-  ro.observe(rightEl)
-  // Scroll containers keep a fixed size; watch their content so late layout
-  // (MathJax, fonts, the fetched peer document) refreshes the anchor map.
-  for (const el of [leftEl, rightEl]) {
-    for (const child of Array.from(el.children)) ro.observe(child)
+  const cleanLeft = bindPane(left, leftUrl)
+  const cleanRight = bindPane(right, rightUrl)
+  if (initialTarget) moveTo(primary, initialTarget)
+  else align(primary)
+  window.addEventListener('hashchange', followHash)
+  document.addEventListener('click', repeatLink, true)
+  const observer = new ResizeObserver(() => {
+    pairs = buildAnchorPairs(left, right, matches)
+    if (pinned) moveTo(pinned.pane, pinned.target)
+    else align(active ?? primary)
+  })
+  for (const pane of [left, right]) {
+    observer.observe(pane)
+    for (const child of Array.from(pane.children)) observer.observe(child)
   }
 
-  const imgs = [
-    ...Array.from(leftEl.querySelectorAll('img')),
-    ...Array.from(rightEl.querySelectorAll('img')),
-  ]
-  for (const img of imgs) {
-    if (!img.complete) img.addEventListener('load', refresh, { once: true })
-  }
-
-  return () => {
-    cancelAnimationFrame(rafId)
-    ro.disconnect()
-    cleanLeftLinks()
-    cleanRightLinks()
-    for (const img of imgs) img.removeEventListener('load', refresh)
-    leftEl.removeEventListener('pointerenter', setLeftActive)
-    leftEl.removeEventListener('wheel', setLeftActive)
-    leftEl.removeEventListener('touchstart', setLeftActive)
-    leftEl.removeEventListener('focusin', setLeftActive)
-    leftEl.removeEventListener('scroll', onLeftScroll)
-    rightEl.removeEventListener('pointerenter', setRightActive)
-    rightEl.removeEventListener('wheel', setRightActive)
-    rightEl.removeEventListener('touchstart', setRightActive)
-    rightEl.removeEventListener('focusin', setRightActive)
-    rightEl.removeEventListener('scroll', onRightScroll)
+  return {
+    followHash,
+    dispose() {
+      cancelAnimationFrame(scrollFrame)
+      cancelAnimationFrame(jumpFrame)
+      window.removeEventListener('hashchange', followHash)
+      document.removeEventListener('click', repeatLink, true)
+      observer.disconnect()
+      cleanLeft()
+      cleanRight()
+    },
   }
 }

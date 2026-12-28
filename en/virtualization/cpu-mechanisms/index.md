@@ -61,29 +61,25 @@ The hardware needs to be a bit careful when executing a trap, in that it must ma
 
 There is one important detail left out of this discussion: how does the trap know which code to run inside the OS? Clearly, the calling process can’t specify an address to jump to (as you would when making a procedure call); doing so would allow programs to jump anywhere into the kernel which clearly is a Very Bad Idea[^1]. Thus the kernel must carefully control what code executes upon a trap.
 
-The kernel does so by setting up a trap table at boot time. When the machine boots up, it does so in privileged (kernel) mode, and thus is free to configure machine hardware as need be. One of the first things the OS thus does is to tell the hardware what code to run when certain exceptional events occur. For example, what code should run when a harddisk interrupt takes place, when a keyboard interrupt occurs, or when a program makes a system call? The OS informs the hardware of the
+The kernel does so by setting up a trap table at boot time. When the machine boots up, it does so in privileged (kernel) mode, and thus is free to configure machine hardware as need be. One of the first things the OS thus does is to tell the hardware what code to run when certain exceptional events occur. For example, what code should run when a harddisk interrupt takes place, when a keyboard interrupt occurs, or when a program makes a system call? The OS informs the hardware of the locations of these trap handlers, usually with some kind of special instruction. Once the hardware is informed, it remembers the location of these handlers until the machine is next rebooted, and thus the hardware knows what to do (i.e., what code to jump to) when system calls and other exceptional events take place.
 
-OS @ boot (kernel mode) initialize trap table
+| OS @ boot (kernel mode) | Hardware |
+| --- | --- |
+| **initialize trap table** | |
+| | remember address of...<br>syscall handler |
 
-OS @ run (kernel mode)
+| OS @ run (kernel mode) | Hardware | Program (user mode) |
+| --- | --- | --- |
+| Create entry for process list<br>Allocate memory for program<br>Load program into memory<br>Setup user stack with `argv`<br>Fill kernel stack with reg/PC<br>**return-from-trap** | | |
+| | restore regs (from kernel stack)<br>move to user mode<br>jump to main | |
+| | | Run `main()`<br>...<br>Call system call<br>**trap** into OS |
+| | save regs (to kernel stack)<br>move to kernel mode<br>jump to trap handler | |
+| Handle trap<br>Do work of syscall<br>**return-from-trap** | | |
+| | restore regs (from kernel stack)<br>move to user mode<br>jump to PC after trap | |
+| | | ...<br>return from main<br>**trap** (via `exit()`) |
+| Free memory of process<br>Remove from process list | | |
 
-Hardware remember address of... syscall handler
-
-Hardware
-
-**Program (user mode)**
-
-Create entry for process list Allocate memory for program Load program into memory Setup user stack with argv Fill kernel stack with reg/PC return-from-trap
-
-Handle trap Do work of syscall
-
-**return-from-trap**
-
-Free memory of process Remove from process list
-
-<p id="fig-6-2" class="figure-caption"><em>[Figure 6.2](#fig-6-2): Limited Direct Execution Protocol</em></p>
-
-locations of these trap handlers, usually with some kind of special instruction. Once the hardware is informed, it remembers the location of these handlers until the machine is next rebooted, and thus the hardware knows what to do (i.e., what code to jump to) when system calls and other exceptional events take place.
+<p id="fig-6-2" class="figure-caption"><em>Figure 6.2: Limited Direct Execution Protocol</em></p>
 
 > [!TIP] TIP: BE WARY OF USER INPUTS IN SECURE SYSTEMS
 > Even though we have taken great pains to protect the OS during system calls (by adding a hardware trapping mechanism, and ensuring all calls to the OS are routed through it), there are still many other aspects to implementing a secure operating system that we must consider. One of these is the handling of arguments at the system call boundary; the OS must check what the user passes in and ensure that arguments are properly specified, or otherwise reject the call.
@@ -177,6 +173,8 @@ To save the *context* of the currently-running process, the OS will execute some
 | | timer interrupt: save regs(A) → k-stack(A), move to kernel mode, jump to trap handler | |
 | Handle the trap<br>Call `switch()` routine<br>save regs(A) → proc struct(A)<br>restore regs(B) ← proc struct(B)<br>switch to k-stack(B)<br>**return-from-trap (into B)** | restore regs(B) ← k-stack(B), move to user mode, jump to B’s PC | Process B... |
 
+<p id="fig-6-3" class="figure-caption"><em>Figure 6.3: Limited Direct Execution Protocol (Timer Interrupt)</em></p>
+
 A timeline of the entire process is shown in [Figure 6.3](#fig-6-3). In this example, Process A is running and then is interrupted by the timer interrupt. The hardware saves its registers (onto its kernel stack) and enters the kernel (switching to kernel mode). In the timer interrupt handler, the OS decides to switch from running Process A to Process B. At that point, it calls the `switch()` routine, which carefully saves current register values (into the process structure of A), restores the registers of Process B (from its process structure entry), and then switches contexts, specifically by changing the stack pointer to use B’s kernel stack (and not A’s). Finally, the OS returns-from-trap, which restores B’s registers and starts running it.
 
 Note that there are two types of register saves/restores that happen during this protocol. The first is when the timer interrupt occurs; in this case, the user registers of the running process are implicitly saved by the hardware, using the kernel stack of that process. The second is when the OS decides to switch from A to B; in this case, the kernel registers are explicitly saved by the software (i.e., the OS), but this time into memory in the process structure of the process. The latter action moves the system from running as if it just trapped into the kernel from A to as if it just trapped into the kernel from B.
@@ -215,8 +213,6 @@ swtch:
 ````
 
 <p id="fig-6-4" class="figure-caption"><em>Figure 6.4: The xv6 Context Switch Code</em></p>
-
-<p id="fig-6-3" class="figure-caption"><em>Figure 6.3: Limited Direct Execution Protocol (Timer Interrupt)</em></p>
 
 ## 6.4 Worried About Concurrency?
 

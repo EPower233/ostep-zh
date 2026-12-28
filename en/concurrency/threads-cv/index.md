@@ -116,7 +116,7 @@ In the second case, the child runs immediately upon creation, sets `done` to 1, 
 
 One last note: you might observe the parent uses a `while` loop instead of just an `if` statement when deciding whether to wait on the condition. While this does not seem strictly necessary per the logic of the program, it is always a good idea, as we will see below.
 
-To make sure you understand the importance of each piece of the `thr_exit()` and `thr_join()` code, let’s try a few alternate implementations. First, you might be wondering if we need the state variable `done`. What if the code looked like the example below? ([Figure 30.4](#fig-30-4)) Unfortunately this approach is broken. Imagine the case where the child runs immediately and calls `thr_exit()` immediately; in this case, the child will signal, but there is no thread asleep on the condition. When the parent runs, it will simply call wait and be stuck; no thread will ever wake it. From this example, you should appreciate the importance of the state variable `done`; it records the value the threads are interested in knowing. The sleeping, waking, and locking all are built around it.
+To make sure you understand the importance of each piece of the `thr_exit()` and `thr_join()` code, let’s try a few alternate implementations. First, you might be wondering if we need the state variable `done`. What if the code looked like the example below? ([Figure 30.4](#fig-30-4))
 
 ````c:line-numbers=1
 void thr_exit() {
@@ -149,7 +149,7 @@ void thr_join() {
 
 <p id="fig-30-5" class="figure-caption"><em>Figure 30.5: Parent Waiting: No Lock</em></p>
 
-Here ([Figure 30.5](#fig-30-5)) is another poor implementation. In this example, we imagine that one does not need to hold a lock in order to signal and wait. What problem could occur here? Think about it!
+Here ([Figure 30.5](#fig-30-5)) is another poor implementation.[^1] In this example, we imagine that one does not need to hold a lock in order to signal and wait. What problem could occur here? Think about it!
 
 The issue here is a subtle race condition. Specifically, if the parent calls `thr_join()` and then checks the value of `done`, it will see that it is 0 and thus try to go to sleep. But just before it calls wait to go to sleep, the parent is interrupted, and the child runs. The child changes the state variable `done` to 1 and signals, but no thread is waiting and thus no thread is woken. When the parent runs again, it sleeps forever, which is sad.
 

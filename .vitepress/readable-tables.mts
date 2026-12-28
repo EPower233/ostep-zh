@@ -34,7 +34,42 @@ function isUniformCellGrid(tokens: Token[], start: number): boolean {
     }
     if (token.type === 'tr_close' && rowCols > maxCols) maxCols = rowCols
   }
-  return cellCount >= 4 && maxCols >= 4
+  return cellCount >= 4 && maxCols >= 10
+}
+
+function tableHeaders(tokens: Token[], start: number): string[] {
+  const headers: string[] = []
+  let inHead = false
+  for (let i = start + 1; i < tokens.length && tokens[i].type !== 'table_close'; i++) {
+    const token = tokens[i]
+    if (token.type === 'thead_open') inHead = true
+    else if (token.type === 'thead_close') break
+    else if (inHead && token.type === 'th_open') {
+      const text = (tokens[i + 1]?.children ?? []).map(child => child.type === 'html_inline' ? '' : child.content).join('').trim().toLowerCase()
+      headers.push(text)
+    }
+  }
+  return headers
+}
+
+function isCostTable(headers: string[]) {
+  // The first field may be the algorithm's name or an empty heading.
+  return headers.length === 3
+    && /^(代价|成本|耗费|cost)$/.test(headers[1])
+    && /^(次数|执行次数|频次|times|count|frequency|executions)$/.test(headers[2])
+}
+
+function detectMixalListing(headers: string[]) {
+  if (headers.length < 3 || headers.length > 7) return { isMixal: false }
+  const hasLoc = headers.some(h => /^(loc|标号|label)$/.test(h))
+  const hasOp = headers.some(h => /^(op|opcode|操作|指令)$/.test(h))
+  const hasAddr = headers.some(h => /^(address|addr|地址|操作数)$/.test(h))
+  const hasLine = headers.some(h => /^(行号|line|#)$/.test(h))
+  const hasComment = /^(注释|说明|comments?|remarks?)$/.test(headers[headers.length - 1])
+  const hasAssembled = /^(汇编后的指令|汇编指令|assembled|word)$/.test(headers[0])
+  const isMixal = (hasLoc && hasOp) || (hasOp && hasAddr) || (hasLine && hasOp && hasComment)
+  const hasTimes = headers.some(h => /^(次数|频次|times|freq|count)$/.test(h))
+  return { isMixal, hasTimes, hasAssembled, hasLine, hasComment }
 }
 
 export default function readableTables(md: MarkdownRenderer) {
@@ -46,8 +81,20 @@ export default function readableTables(md: MarkdownRenderer) {
   renderer.rules.table_open = (tokens, index, options, env, self) => {
     const table = open?.(tokens, index, options, env, self) ?? self.renderToken(tokens, index, options)
     let modifiers = ''
-    if (isProseComparison(tokens, index)) modifiers += ' book-table--comparison'
-    if (isUniformCellGrid(tokens, index)) modifiers += ' book-table--grid'
+    const headers = tableHeaders(tokens, index)
+    const mixal = detectMixalListing(headers)
+    if (isCostTable(headers)) {
+      modifiers += ' book-table--cost'
+    } else if (mixal.isMixal) {
+      modifiers += ' book-table--mixal'
+      if (mixal.hasTimes) modifiers += ' book-table--mixal-timed'
+      if (mixal.hasComment) modifiers += ' book-table--mixal-comment'
+      if (mixal.hasAssembled) modifiers += ' book-table--mixal-assembled'
+      else if (!mixal.hasLine) modifiers += ' book-table--mixal-unnumbered'
+    } else {
+      if (isProseComparison(tokens, index)) modifiers += ' book-table--comparison'
+      if (isUniformCellGrid(tokens, index)) modifiers += ' book-table--grid'
+    }
     return `<div class="book-table${modifiers}">\n${table}`
   }
   renderer.rules.table_close = (tokens, index, options, env, self) => {

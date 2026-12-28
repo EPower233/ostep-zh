@@ -101,17 +101,80 @@
     border-radius: 10px;
     background: var(--vp-c-bg);
   }
-
-  /* Half-width panes: keep table header / row-label cells readable instead of
-     wrapping CJK one character per line; the table scrolls horizontally. */
-  html.bilingual-split .VPDoc .content-container table th,
-  html.bilingual-split .VPDoc .content-container table td:first-child {
-    white-space: nowrap;
-  }
 }
 
 .bilingual-peer-status {
   padding: 24px;
   color: var(--vp-c-text-2);
   font-size: 14px;
+}
+
+.sidenote-switcher {
+  margin-left: 8px;
+}
+
+@media (max-width: 959px) {
+  .sidenote-switcher {
+    display: none;
+  }
+}
+
+/* Base the gutter on the actual article width, including the sidebar and
+   any reduced reader width. In narrow split panes notes remain in the text. */
+@media (max-width: 420px) {
+  .bilingual-switcher { margin-left: 4px; gap: 0; }
+  .bilingual-btn { padding: 5px 5px; }
+}
+html.book-sidenotes .VPDoc .content-container:has(.book-margin-note) {
+  container: book-reader / inline-size;
+}
+@media (min-width: 960px) {
+  html.book-sidenotes:not(.bilingual-split):not([layout-mode="fullWidth"]):not([layout-mode="bothWidthAdjustable"]) .Layout .VPDoc .content-container:has(.book-margin-note) {
+    max-width: 960px;
+  }
+}
+@container book-reader (min-width: 46rem) {
+  html.book-sidenotes:not(.bilingual-split) .VPDoc .main .vp-doc:has(.book-margin-note) {
+    --note-gutter: 14.75rem;
+    --note-size: 13.5rem;
+    --note-offset: 14.75rem;
+  }
+}
+@container book-reader (min-width: 88rem) {
+  html.book-sidenotes.bilingual-split .VPDoc :is(.main .vp-doc, .bilingual-peer-pane):has(.book-margin-note) {
+    --note-gutter: 12rem;
+    --note-size: 10rem;
+    --note-offset: 10.75rem;
+  }
+}
+@container book-reader (min-width: 46rem) {
+  html.book-sidenotes .VPDoc .main .vp-doc:has(.book-margin-note) {
+    padding-right: var(--note-gutter, 0);
+  }
+  html.book-sidenotes.bilingual-split .VPDoc :is(.main .vp-doc, .bilingual-peer-pane):has(.book-margin-note) {
+    padding-right: var(--note-gutter, 20px);
+  }
+  html.book-sidenotes .VPDoc .vp-doc:has(.book-margin-note)::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+}
+@container book-reader (min-width: 46rem) {
+  html.book-sidenotes:not(.bilingual-split) .VPDoc .main :is(.vp-doc, .vp-doc > div) > .book-margin-note {
+    --float-note: right;
+  }
+}
+@container book-reader (min-width: 88rem) {
+  html.book-sidenotes.bilingual-split .VPDoc :is(.main .vp-doc, .main .vp-doc > div, .bilingual-peer-pane > div, .bilingual-peer-pane > div > div) > .book-margin-note {
+    --float-note: right;
+  }
+}
+html.book-sidenotes .VPDoc :is(.main .vp-doc, .main .vp-doc > div, .bilingual-peer-pane > div, .bilingual-peer-pane > div > div) > .book-margin-note {
+  float: var(--float-note, none);
+  clear: right;
+  width: var(--note-size, auto);
+  margin: 0.75rem calc(-1 * var(--note-offset, 0px)) 0.85rem calc(var(--note-offset, 0px) - var(--note-size, 0px));
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }

@@ -47,6 +47,8 @@ Students transform the basic xv6 file system into the Berkeley Fast File System 
 
 Students add a rudimentary journaling layer to xv6. For each write to a file, the journaling FS batches up all dirtied blocks and writes a record of their pending update to an on-disk log; only then are the blocks modified in place. Students demonstrate the correctness of their system by introducing crash points and showing that the file system always recovers to a consistent state.
 
-## G.11 File System Checker
+<span id="g-11-file-system-checker"></span>
+
+## H.11 File System Checker
 
 Students build a simple file system checker for the xv6 file system. Students learn about what makes a file system consistent and how exactly to check for it.

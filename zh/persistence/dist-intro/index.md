@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
   sprintf(message, "hello world");
   rc = UDP_Write(sd, &addr, message, BUFFER_SIZE);
   if (rc > 0) {
-    int rc = UDP_Read(sd, &addr2, buffer, BUFFER_SIZE);
+    rc = UDP_Read(sd, &addr2, message, BUFFER_SIZE);
   }
   return 0;
 }

@@ -38,9 +38,7 @@ Let’s now discuss the file system interface in more detail. We’ll start with
 
 ## 39.3 Creating Files
 
-We’ll start with the most basic of operations: creating a file. This can be accomplished with the `open` system call; by calling `open()` and passing it the `O CREAT` flag, a program can create a new file. Here is some example code to create a file called “foo” in the current working directory:
-
-However, there are a few interesting cases where an entry in the open file table is shared. One of those cases occurs when a parent process creates a child process with `fork()`. [Figure 39.2](#fig-39-2) shows a small code snippet in which a parent creates a child and then waits for it to complete. The child adjusts the current offset via a call to `lseek()` and then exits. Finally the parent, after waiting for the child, checks the current offset and prints out its value.
+We’ll start with the most basic of operations: creating a file. This can be accomplished with the `open` system call; by calling `open()` and passing it the `O_CREAT` flag, a program can create a new file. Here is some example code to create a file called “foo” in the current working directory:
 
 ````c:no-line-numbers
 int fd = open("foo", O_CREAT | O_WRONLY | O_TRUNC, S_IRUSR | S_IWUSR);
@@ -54,9 +52,9 @@ int fd = open("foo", O_CREAT | O_WRONLY | O_TRUNC, S_IRUSR | S_IWUSR);
 > int fd = creat("foo");
 > ````
 >
-> You can think of `creat()` as `open()` with the following flags: O CREAT | O WRONLY | O TRUNC. Because `open()` can create a file, the usage of `creat()` has somewhat fallen out of favor (indeed, it could just be implemented as a library call to `open()`); however, it does hold a special place in UNIX lore. Specifically, when Ken Thompson was asked what he would do differently if he were redesigning UNIX, he replied: “I’d spell creat with an e.”
+> You can think of `creat()` as `open()` with the following flags: `O_CREAT | O_WRONLY | O_TRUNC`. Because `open()` can create a file, the usage of `creat()` has somewhat fallen out of favor (indeed, it could just be implemented as a library call to `open()`); however, it does hold a special place in UNIX lore. Specifically, when Ken Thompson was asked what he would do differently if he were redesigning UNIX, he replied: “I’d spell creat with an e.”
 
-The routine `open()` takes a number of different flags. In this example, the second parameter creates the file (`O CREAT`) if it does not exist, ensures that the file can only be written to (`O WRONLY`), and, if the file already exists, truncates it to a size of zero bytes thus removing any existing content (`O TRUNC`). The third parameter specifies permissions, in this case making the file readable and writable by the owner.
+The routine `open()` takes a number of different flags. In this example, the second parameter creates the file (`O_CREAT`) if it does not exist, ensures that the file can only be written to (`O_WRONLY`), and, if the file already exists, truncates it to a size of zero bytes thus removing any existing content (`O_TRUNC`). The third parameter specifies permissions, in this case making the file readable and writable by the owner.
 
 One important aspect of `open()` is what it returns: a file descriptor. A file descriptor is just an integer, private per process, and is used in UNIX systems to access files; thus, once a file is opened, you use the file descriptor to read or write the file, assuming you have permission to do so. In this way, a file descriptor is a capability [[L84](#ref-l84)], i.e., an opaque handle that gives you the power to perform certain operations. Another way to think of a file descriptor is as a pointer to an object of type file; once you have such an object, you can call other “methods” to access the file, like `read()` and `write()` (we’ll see how to do so below).
 
@@ -215,6 +213,8 @@ Here, the `lseek()` call first sets the current offset to 200. The subsequent `r
 ## 39.6 Shared File Table Entries: fork() And dup()
 
 In many cases (as in the examples shown above), the mapping of file descriptor to an entry in the open file table is a one-to-one mapping. For example, when a process runs, it might decide to open a file, read it, and then close it; in this example, the file will have a unique entry in the open file table. Even if some other process reads the same file at the same time, each will have its own entry in the open file table. In this way, each logical reading or writing of a file is independent, and each has its own current offset while it accesses the given file.
+
+However, there are a few interesting cases where an entry in the open file table is shared. One of those cases occurs when a parent process creates a child process with `fork()`. [Figure 39.2](#fig-39-2) shows a small code snippet in which a parent creates a child and then waits for it to complete. The child adjusts the current offset via a call to `lseek()` and then exits. Finally the parent, after waiting for the child, checks the current offset and prints out its value.
 
 ````c:no-line-numbers
 int main(int argc, char* argv[]) {

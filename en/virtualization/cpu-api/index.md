@@ -103,8 +103,6 @@ Adding a `wait()` call to the code above makes the output deterministic. Can you
 
 Now that you have thought a bit, here is the output:
 
-in `p2.c` is only useful if you want to keep running copies of the same program. However, often you want to run a different program; `exec()` does just that ([Figure 5.3](#fig-5-3)).
-
 ````console:no-line-numbers
 prompt> ./p2
 hello (pid:29266)
@@ -249,7 +247,7 @@ This naturally raises the question: who can send a signal to a process, and who 
 
 ## 5.6 Useful Tools
 
-There are many command-line tools that are useful as well. For example, using the `ps` command allows you to see which processes are running; read the man pages for some useful flags to pass to `ps`. The tool `top` is also quite helpful, as it displays the processes of the system and how much CPU and other resources they are eating up. Humorously, many times when you run it, top claims it is the top resource hog; perhaps it is an arbitrary process (e.g., if it is abusing the system in some way), even though that process was not started by this user. Such a user should also be able to run powerful commands such as shutdown (which, unsurprisingly, shuts down the system). In UNIX-based systems, these special abilities are given to the superuser (sometimes called root). While most users can’t kill other users processes, the superuser can. Being root is much like being Spider-Man: with great power comes great responsibility [[QI15](#ref-qi15)]. Thus, to increase security (and avoid costly mistakes), it’s usually better to be a regular user; if you do need to be root, tread carefully, as all of the destructive powers of the computing world are now at your fingertips.
+There are many command-line tools that are useful as well. For example, using the `ps` command allows you to see which processes are running; read the man pages for some useful flags to pass to `ps`. The tool `top` is also quite helpful, as it displays the processes of the system and how much CPU and other resources they are eating up. Humorously, many times when you run it, top claims it is the top resource hog; perhaps it is a bit of an egomaniac. The command `kill` can be used to send arbitrary signals to processes, as can the slightly more user friendly `killall`. Be sure to use these carefully; if you accidentally kill your window manager, the computer you are sitting in front of may become quite difficult to use.
 
 > [!NOTE] ASIDE: THE SUPERUSER (ROOT)
 > A system generally needs a user who can administer the system, and is not limited in the way most users are. Such a user should be able to kill an arbitrary process (e.g., if it is abusing the system in some way), even though that process was not started by this user. Such a user should also be able to run powerful commands such as `shutdown` (which, unsurprisingly, shuts down the system). In UNIX-based systems, these special abilities are given to the superuser (sometimes called root). While most users can’t kill other users processes, the superuser can. Being root is much like being Spider-Man: with great power comes great responsibility [[QI15](#ref-qi15)]. Thus, to increase security (and avoid costly mistakes), it’s usually better to be a regular user; if you do need to be root, tread carefully, as all of the destructive powers of the computing world are now at your fingertips.

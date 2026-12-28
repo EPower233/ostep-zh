@@ -18,6 +18,8 @@
     }
   }
   use:not([fill]), text:not([fill]) { fill: var(--fg); }
+  use[data-text="B"][fill] { fill: var(--fg); }
+  use[data-text="D"][fill] { fill: #ffffff; }
 </style>
 <defs>
 <clipPath id="clip_1">

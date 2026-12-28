@@ -23,7 +23,7 @@
     .stroke { stroke: var(--stroke); fill: none; stroke-width: 1.5; }
     .super { fill: var(--surface); stroke: var(--surface-stroke); stroke-width: 1.5; }
     .cell { fill: var(--bg); stroke: var(--stroke); stroke-width: 1.4; }
-    path:not([fill]), use:not([fill]), text:not([fill]) { fill: var(--fg); }
+    text[fill] { fill: var(--surface-text); }
 </style>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
@@ -54,6 +54,6 @@
   <line class="stroke" x1="440" y1="54" x2="516" y2="54" marker-end="url(#arrow)"/>
 
   <!-- Oldest & Newest pointers -->
-  <path class="stroke" d="M96,34 L96,15 L110,15 L110,20" marker-end="url(#arrow)"/>
-  <path class="stroke" d="M84,34 L84,7 L390,7 L390,20" marker-end="url(#arrow)"/>
+  <path class="stroke" fill="none" d="M96,34 L96,15 L110,15 L110,20" marker-end="url(#arrow)"/>
+  <path class="stroke" fill="none" d="M84,34 L84,7 L390,7 L390,20" marker-end="url(#arrow)"/>
 </svg>

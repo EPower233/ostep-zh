@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
   char message[BUFFER_SIZE];
   sprintf(message, "hello world");
   rc = UDP_Write(sd, &addrSnd, message, BUFFER_SIZE);
-  if (rc > 0) int rc = UDP_Read(sd, &addrRcv, message, BUFFER_SIZE);
+  if (rc > 0) rc = UDP_Read(sd, &addrRcv, message, BUFFER_SIZE);
   return 0;
 }
 ````
@@ -65,7 +65,7 @@ int main(int argc, char* argv[]) {
 
 <p id="fig-48-1" class="figure-caption"><em>Figure 48.1: Example UDP Code (<code>client.c</code>, <code>server.c</code>)</em></p>
 
-once, it is possible that the memory within the router cannot accommodate all of the packets. The only choice the router has at that point is to drop one or more of the packets. This same behavior occurs at end hosts as well; when you send a large number of messages to a single machine, the machine’s resources can easily become overwhelmed, and thus packet loss again arises.
+The only choice the router has at that point is to drop one or more of the packets. This same behavior occurs at end hosts as well; when you send a large number of messages to a single machine, the machine’s resources can easily become overwhelmed, and thus packet loss again arises.
 
 Thus, packet loss is fundamental in networking. The question thus becomes: how should we deal with it?
 
@@ -119,7 +119,7 @@ int UDP_Read(int sd, struct sockaddr_in* addr, char* buffer, int n) {
 >
 > Checksums can be evaluated along a number of different axes. Effectiveness is one primary consideration: does a change in the data lead to a change in the checksum? The stronger the checksum, the harder it is for changes in the data to go unnoticed. Performance is the other important criterion: how costly is the checksum to compute? Unfortunately, effectiveness and performance are often at odds, meaning that checksums of high quality are often expensive to compute. Life, again, isn’t perfect.
 
-in the UDP/IP networking stack available today on virtually all modern systems. To use UDP, a process uses the sockets API in order to create a communication endpoint; processes on other machines (or on the same machine) send UDP datagrams to the original process (a datagram is a fixed-sized message up to some max size).
+To use UDP, a process uses the sockets API in order to create a communication endpoint; processes on other machines (or on the same machine) send UDP datagrams to the original process (a datagram is a fixed-sized message up to some max size).
 
 [Figures 48.1](#fig-48-1) and [48.2](#fig-48-2) show a simple client and server built on top of UDP/IP. The client can send a message to the server, which then responds with a reply. With this small amount of code, you have all you need to begin building distributed systems!
 

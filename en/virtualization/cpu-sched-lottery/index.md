@@ -146,6 +146,8 @@ Despite these earlier works in fair-share scheduling, one (older) Linux approach
 
 To achieve its efficiency goals, CFS aims to spend very little time making scheduling decisions, through both its inherent design and its clever use of data structures well-suited to the task. Recent studies have shown that scheduler efficiency is surprisingly important; specifically, in a study of Google datacenters, Kanev et al. show that even after aggressive optimization, scheduling uses about 5% of overall datacenter CPU time [[K+15](#ref-k-15)]. Reducing that overhead as much as possible is thus a key goal in modern scheduler architecture.
 
+![Figure 9.4: Two 12 ms rounds of A, B, C, D, followed by three 24 ms rounds of A and B](/figures/en/cpu-sched-lottery/cfs-simple.svg)
+
 <p id="fig-9-4" class="figure-caption"><em>Figure 9.4: CFS Simple Example</em></p>
 
 ### Basic Operation
@@ -193,11 +195,7 @@ $$
 \text{time\_slice}_k = \frac{\text{weight}_k}{\sum_{i=0}^{n-1} \text{weight}_i} \cdot \text{sched\_latency} \tag{9.1}
 $$
 
-Let’s do an example to see how this works. Assume there are two jobs,
-
-A and B. A, because it’s our most precious job, is given a higher priority by assigning it a nice value of -5; B, because we hates it[^3], just has the default priority (nice value equal to 0). This means $weight_{A}$ (from the table) is 3121, whereas $weight_{B}$ is 1024. If you then compute the time slice of each job, you’ll find that A’s time slice is about 3 of `sched_latency` (hence, 36 ms), and B’s about 4
-
-1 4 **(hence, 12 ms).**
+Let’s do an example to see how this works. Assume there are two jobs, A and B. A, because it’s our most precious job, is given a higher priority by assigning it a nice value of -5; B, because we hates it[^3], just has the default priority (nice value equal to 0). This means $weight_{A}$ (from the table) is 3121, whereas $weight_{B}$ is 1024. If you then compute the time slice of each job, you’ll find that A’s time slice is about $3/4$ of `sched_latency` (hence, 36 ms), and B’s about $1/4$ (hence, 12 ms).
 
 In addition to generalizing the time slice calculation, the way CFS calculates `vruntime` must also be adapted. Here is the new formula, which takes the actual run time that process i has accrued (runtime<sub>i</sub>) and scales it inversely by the weight of the process, by dividing the default weight of 1024 (weight<sub>0</sub>) by its weight, weight<sub>i</sub>.
 

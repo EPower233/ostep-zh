@@ -208,7 +208,7 @@
 <text x="148.11" y="147.50" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">用户 (P1)</text>
 <text x="148.11" y="58.22" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">用户 (P0)</text>
 <text x="8.49" y="13.58" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">0</text>
-<text x="11.86" y="102.71" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">2 30</text>
-<text x="11.86" y="191.99" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">2 31</text>
-<text x="11.86" y="370.55" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">2 32</text>
+<text x="11.86" y="102.71" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">2<tspan dy="-3.5" font-size="5.8">30</tspan></text>
+<text x="11.86" y="191.99" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">2<tspan dy="-3.5" font-size="5.8">31</tspan></text>
+<text x="11.86" y="370.55" font-size="8.9" fill="var(--fg)" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif">2<tspan dy="-3.5" font-size="5.8">32</tspan></text>
 </svg>

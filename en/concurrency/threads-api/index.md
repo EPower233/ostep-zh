@@ -352,4 +352,4 @@ In this section, we’ll write some simple multi-threaded programs and use a spe
 
 [^2]: Fortunately the compiler `gcc` will likely complain when you write code like this, which is yet another reason to pay attention to compiler warnings.
 
-[^3]: One can use pthread cond `init()` (and `pthread cond destroy()`) instead of the static initializer `PTHREAD COND INITIALIZER`. Sound like more work? It is.
+[^3]: One can use `pthread_cond_init()` (and `pthread_cond_destroy()`) instead of the static initializer `PTHREAD_COND_INITIALIZER`. Sound like more work? It is.
