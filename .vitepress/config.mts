@@ -1,25 +1,15 @@
 import { defineConfig } from 'vitepress'
-import sidebarZh from './book-sidebar.json'
-import sidebarEn from './book-sidebar.en.json'
+import sidebar from './book-sidebar.json'
+import nav from './book-nav.json'
 import settings from './book-settings.json'
 import { common, readingTheme } from './site-shared.mts'
 
 export default defineConfig({
   ...common,
-  locales: {
-    [settings.zhAtRoot ? 'root' : 'zh']: {
-      label: '简体中文',
-      lang: 'zh-CN',
-      title: settings.title,
-      link: settings.zhAtRoot ? '/' : '/zh/',
-      themeConfig: readingTheme(sidebarZh, true),
-    },
-    en: {
-      label: 'English',
-      lang: 'en-US',
-      title: settings.enTitle,
-      link: '/en/',
-      themeConfig: readingTheme(sidebarEn, false),
-    },
+  lang: settings.lang,
+  themeConfig: {
+    ...common.themeConfig,
+    nav,
+    ...readingTheme(sidebar, true),
   },
 })

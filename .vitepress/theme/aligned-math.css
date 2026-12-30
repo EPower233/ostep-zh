@@ -1,0 +1,39 @@
+/* Keep the horizontal alignment of each pair of columns in the source.
+   The number of pairs comes from the outer aligned environment only. */
+.math-lines.math-right { text-align: right }
+.math-lines.math-multi {
+  grid-template-columns: repeat(var(--math-pairs), max-content minmax(min-content, auto));
+}
+.math-multi .math-pair { display: contents }
+.math-pair > .math-cell:first-child { text-align: right }
+.math-pair + .math-pair > .math-cell:first-child { padding-inline-start: 1em }
+
+/* Retain the row-major reading order. Keep the alignment points in one
+   shared pair of tracks, with an explanation just below its own line. */
+@container (max-width: 33em) {
+  .math-lines.math-multi { grid-template-columns: max-content minmax(min-content, auto) }
+  .math-multi .math-blank, .math-note > .math-cell:first-child { display: none }
+  .math-pair + .math-pair > .math-cell:first-child { padding-inline-start: 0 }
+  .math-note > .math-cell:last-child {
+    grid-column: 2;
+    padding-inline-start: .25em;
+  }
+  /* With a long left side a fixed alignment column would deprive its
+     continuation of the space needed to fit the longest indivisible term. */
+  .math-multi.math-wide-key { display: inline-block }
+  .math-wide-key .math-pair:not(.math-blank) { display: block; margin-block: .15em }
+  .math-wide-key .math-cell { display: inline }
+  .math-wide-key .math-note > .math-cell:last-child { padding-inline-start: 1em }
+  /* In a long list of short assignments, keep as many complete pairs
+     together as the available width permits. Preserve original row ends. */
+  .math-multi.math-many { display: inline-block }
+  .math-many .math-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .12em .85em;
+    margin-block: .2em;
+  }
+  .math-many .math-pair:not(.math-blank) { display: block; max-width: 100% }
+  .math-many .math-cell { display: inline }
+}

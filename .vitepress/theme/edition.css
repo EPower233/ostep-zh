@@ -1,0 +1,113 @@
+/* A bilingual edition is one document, with one row per matched passage.
+   Its typography and colour system come from the same reader as the prose. */
+.reader-marks li { flex-wrap: wrap }
+.vp-doc .reading-text .book-row { min-width:0 }
+.vp-doc .reading-text .book-row > * { min-width:0 }
+.vp-doc .katex { font-synthesis:none }
+html[data-book-language="zh"] .reading-text .book-twin > [lang="en"],
+html[data-book-language="en"] .reading-text .book-twin > [lang="zh-CN"] { display:none }
+html[data-book-language="bi"]:has(.reading-text[data-parallel="1"]) {
+  --parallel-measure:1180px;
+}
+html[data-book-language="bi"][data-book-width="compact"] { --parallel-measure:970px }
+html[data-book-language="bi"][data-book-width="wide"] { --parallel-measure:1450px }
+html[data-book-language="bi"] .Layout .VPDoc.has-sidebar:has(.reading-text[data-parallel="1"]) .content-container {
+  max-width: var(--parallel-measure);
+}
+html[data-book-language="bi"] .reading-text[data-parallel="1"] { container: book-sheet / inline-size }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin {
+  display:grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap:0 clamp(1.6em,3vw,3.5em);
+  margin-block:.98em;
+  align-items:start;
+}
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin > :not([lang]) { grid-column:1/-1 }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin > [lang] > :first-child { margin-top:0 }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin > [lang] > :last-child { margin-bottom:0 }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin:is([data-kind="title"],[data-kind="h1"]) { margin-top:0; margin-bottom:1.4em }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin :is(h1,h2,h3,h4) { text-wrap:balance }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin h1 { font-size:1.64em; line-height:1.4; letter-spacing:-.015em }
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin [lang="en"] p { letter-spacing:0; hyphens:auto }
+html[data-book-language="bi"] .vp-doc .reading-text .book-row > .book-both { max-width:var(--book-measure); margin-inline:auto }
+.reading-text [lang="zh-CN"] > h1 + p.chapter-subtitle { font-family:Georgia,serif; font-size:1.04em; color:var(--vp-c-text-2); font-style:italic; line-height:1.5; margin-block:.4em .95em }
+html[data-book-language="bi"] .book-twin .chapter-subtitle { display:none }
+@container book-sheet (max-width: 42em) {
+  html[data-book-language="bi"] .vp-doc .reading-text .book-twin { grid-template-columns:minmax(0,1fr); gap:.58em; margin-block:1.3em }
+  html[data-book-language="bi"] .vp-doc .reading-text .book-twin > [lang="en"] { color:color-mix(in srgb,var(--vp-c-text-1) 79%,var(--vp-c-text-2)); line-height:1.68 }
+  html[data-book-language="bi"] .vp-doc .reading-text .book-twin > [lang="en"] :is(h1,h2,h3) { font-size:1.18em; padding-top:0; border-top:0; font-weight:500 }
+}
+@media (max-width: 1599px) {
+  html[data-book-language="bi"] .Layout .VPDoc:has(.reading-text[data-parallel="1"]) > .container > .aside { display:none }
+  html[data-book-language="bi"] .Layout .VPDoc:has(.reading-text[data-parallel="1"]) > .container > .content { max-width:100%; flex:1 }
+}
+@media (min-width: 960px) {
+  html[data-book-language="bi"] .Layout .VPDoc:has(.reading-text[data-parallel="1"]) > .container { max-width:none }
+}
+@media (min-width: 960px) and (max-width: 1319px) {
+  .VPNavBar:has(.edition-language) .VPNavBarMenuLink { padding-inline:7px; font-size:13px }
+}
+.vp-doc .reading-text .book-row :is(img,pre,figure,table,.book-table,.book-equation) { max-width:100% }
+.vp-doc .reading-text .book-row [class*="language-"] { min-width:0; margin-inline:0 }
+.vp-doc .reading-text .book-row table { font-size:.94em }
+.vp-doc .reading-text .book-row .book-both:has(>pre) { max-width:100% }
+.book-row[data-kind="merged"] { margin:0; height:0; position:relative }
+
+/* Preserve the full accessible title of each book at every size. */
+.series-short { display:none }
+@media (min-width:768px) and (max-width:1579px) {
+  .VPNavBar .series-short { display:inline }
+  .VPNavBar .series-title {
+    position:absolute;
+    overflow:hidden;
+    width:1px;
+    height:1px;
+    white-space:nowrap;
+    clip-path:inset(50%);
+  }
+  .VPNavBar .VPNavBarMenuLink:has(.series-short)::after { display:none }
+  .VPNavBar .VPNavBarMenuLink:has(.series-short) { padding-inline:9px }
+}
+@media (min-width:960px) and (max-width:1099px) {
+  .VPNavBar .VPNavBarMenuLink:has(.series-short) { padding-inline:6px }
+}
+
+@media (min-width:960px) and (max-width:1599px) {
+  html[data-book-language="bi"] .Layout:has(.reading-text[data-parallel="1"]) .VPLocalNav.empty:has(.local-guide-toggle) { display:block; visibility:visible }
+  html[data-book-language="bi"]:has(.VPLocalNav .local-guide-toggle) { --book-offset:calc(var(--vp-nav-height) + 66px) }
+}
+@media (min-width:1280px) and (max-width:1599px) {
+  html[data-book-language="bi"] .Layout .VPLocalNav .local-guide-toggle { padding-left:40px }
+}
+
+.edition-download { padding:14px 0 6px; margin-top:12px; border-top:1px solid var(--vp-c-divider); display:flex; align-items:center; gap:1.3em; flex-wrap:wrap; font-size:14px }
+.edition-download span { margin-right:auto }
+.edition-download a { color:var(--vp-c-brand-1) }
+.edition-download a:hover { text-decoration:underline; text-underline-offset:.2em }
+
+.Layout .VPNavBar.has-sidebar .content-body { background-color:var(--vp-nav-bg-color, var(--vp-c-bg)); transition-property:color,border-color }
+.vp-doc .book-row .clrs-trace .cfp { padding-bottom:4px }
+.vp-doc .reading-text .book-row > .book-links { display:flex; align-items:center; flex-wrap:wrap; gap:.55em 1.1em; font-size:.9em; margin:.35em 0 .9em }
+
+@media (min-width:960px) and (max-width:1279px) {
+  .Layout:has(.reading-text[data-quiz^="[["]) .VPLocalNav.empty:has(.local-guide-toggle) { display:block; visibility:visible }
+  html:has(.VPLocalNav .local-guide-toggle) { --book-offset:calc(var(--vp-nav-height) + 66px) }
+}
+@container book-sheet (width > 42em) {
+  html[data-book-language="bi"] .vp-doc .reading-text .book-twin:is([data-kind="figure"],[data-kind="caption"],[data-kind="table"],[data-kind="code"]) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+/* Keep the two labels centred on the plates they describe. */
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin[data-kind="figure"] .book-figure { margin-inline:auto }
+.vp-doc .reading-text .katex-display:has(.book-equation .mfrac) { padding-block-end:.64em }
+.vp-doc .reading-text :where(li,p,dt,dd) > code:not([class]) {
+  display:inline-block; max-width:calc(100% - .15em); line-height:1.35; vertical-align:baseline; white-space:normal
+}
+
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin.book-span[data-kind] {
+  grid-template-columns:minmax(0,1fr); row-gap:.82em;
+}
+html[data-book-language="bi"] .vp-doc .reading-text .book-twin.book-span > [lang] {
+  width:100%; min-width:0; margin-inline:auto;
+}

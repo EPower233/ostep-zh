@@ -1,0 +1,78 @@
+/* Use the original left brace and all original KaTeX cells. A browser
+   without CSS typed division simply retains the original scrolling box. */
+.math-branches .branch-opportunity { display:none }
+@supports (transform:scaleY(calc(1em / 1px))) {
+  @container (max-width:34em) { .vp-doc .branch-wide { --branch-display:inline-grid } }
+  @container (max-width:24em) { .vp-doc .branch-medium { --branch-display:inline-grid } }
+  @container (max-width:19em) { .vp-doc .branch-short { --branch-display:inline-grid } }
+  @container (max-width:34em) {
+    .vp-doc .katex-display .math-branches.branch-wide,
+    .vp-doc .katex-display .math-branches.branch-medium,
+    .vp-doc .katex-display .math-branches.branch-short {
+      display:var(--branch-display,inline-block);
+      max-width:100%;
+      width:auto;
+      min-width:min-content;
+      vertical-align:middle;
+      grid-template-columns:.92em minmax(min-content,auto);
+      align-items:stretch;
+    }
+  }
+  @container style(--branch-display:inline-grid) {
+    .math-branches .branch-opportunity { display:inline }
+    .math-branches > .katex-strut,
+    .math-branches > .minner > .mclose,
+    .math-branches .mtable > .arraycolsep { display:none }
+    .math-branches > .minner,
+    .math-branches > .minner > .mord { display:contents }
+    .math-branches > .minner > .mopen {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      container-type:size;
+      top:auto !important;
+      min-height:var(--branch-height);
+    }
+    .math-branches > .minner > .mopen > .delimsizing {
+      transform:scaleY(calc((100cqh - .3em) / var(--branch-height)));
+      transform-origin:center;
+    }
+    .math-branches > .minner > .mord > .mtable {
+      display:grid;
+      grid-template-columns:minmax(min-content,auto);
+      text-align:left;
+      line-height:1.32;
+    }
+    .math-branches .mtable > .col-align-l,
+    .math-branches .mtable > .col-align-l > .vlist-t,
+    .math-branches .mtable > .col-align-l > .vlist-t > .vlist-r:first-child,
+    .math-branches .mtable > .col-align-l > .vlist-t > .vlist-r:first-child > .vlist {
+      display:contents;
+    }
+    .math-branches .mtable > .col-align-l > .vlist-t > .vlist-r + .vlist-r,
+    .math-branches .mtable > .col-align-l > .vlist-t > .vlist-r > .vlist-s,
+    .math-branches :is(.branch-value,.branch-test) > .pstrut { display:none }
+    .katex .math-branches .vlist > :is(.branch-value,.branch-test) {
+      display:block;
+      order:var(--branch-order);
+      position:static;
+      height:auto;
+      text-align:left;
+      white-space:normal;
+    }
+    .katex .math-branches .vlist > :is(.branch-value,.branch-test) > .mord {
+      display:inline;
+      white-space:nowrap;
+    }
+    .katex .math-branches .vlist > .branch-test {
+      padding-inline-start:.8em;
+      margin-block-end:.35em;
+    }
+    .math-branches :is(.branch-test,.branch-value) > .mord > .mord.text,
+    .katex .math-branches .vlist > .branch-test > .mord:has(> .branch-opportunity) { white-space:normal }
+    .math-branches .branch-clause { display:inline-block; white-space:nowrap }
+  }
+  @container (max-width:34em) {
+    .vp-doc .katex-display:has(.math-branches) { padding-block-end:.72em }
+  }
+}

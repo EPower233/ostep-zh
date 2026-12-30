@@ -1,0 +1,157 @@
+/* Additions to TAOCP custom.css. Keep these local to the manuscript. */
+
+/* CS:APP and OSTEP put targets before listings and tables. Preserve the
+   target and the reader's scroll margin without adding a line of text. */
+.vp-doc .reading-text .anchor-block:empty {
+  margin: 0;
+  padding: 0;
+  height: 0;
+  border: none;
+}
+
+/* The Usenet transcript in CS:APP §1.7 is a letter with a mail header.
+   Keep source line endings, with the same treatment as book-wrap-text. */
+.vp-doc .reading-text .reader-transcript pre,
+.vp-doc .reading-text .reader-transcript pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 0;
+}
+
+/* COD chapter 6. The four 560×424 node viewBoxes have ports 19 units
+   from the inner edge. Network ports are 438×248 apart. At 5/4 scale
+   the inner track is 438*1.25 - 2*19 = 509.5 units. The gap between
+   node rows is 248*1.25 - (424 - 141) = 27 units. Keep all five parts
+   in register even if the caption font changes. */
+.vp-doc .reading-text .cluster-overview {
+  display: grid;
+  grid-template-columns: minmax(0,560fr) minmax(0,509.5fr) minmax(0,560fr);
+  grid-template-areas: "ul net ur" "ll net lr";
+  margin: 1.45em auto;
+  break-inside: avoid;
+  container-type: inline-size;
+}
+.vp-doc .reading-text .cluster-overview > p {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: center;
+  margin: 0;
+  gap: .18em;
+  text-align: center;
+  font-size: clamp(.75rem, 4.6cqi, .92em);
+  color: var(--vp-c-text-2);
+  line-height: 1.35;
+}
+.vp-doc .reading-text .cluster-overview > p:nth-child(1) { grid-area: ul }
+.vp-doc .reading-text .cluster-overview > p:nth-child(2) { grid-area: ll }
+.vp-doc .reading-text .cluster-overview > p:nth-child(4) { grid-area: ur }
+.vp-doc .reading-text .cluster-overview > p:nth-child(5) { grid-area: lr }
+.vp-doc .reading-text .cluster-overview > p:is(:nth-child(1), :nth-child(4)) {
+  flex-direction: column-reverse;
+  padding-bottom: calc(100% * 13.5 / 560);
+}
+.vp-doc .reading-text .cluster-overview > p:is(:nth-child(2), :nth-child(5)) {
+  padding-top: calc(100% * 13.5 / 560);
+}
+.vp-doc .reading-text .cluster-overview > p:nth-child(3) {
+  grid-area: net;
+  position: relative;
+  place-self: center;
+  width: calc(100% * 610 / 509.5);
+  max-width: none;
+  /* Midpoint of ports (147.5 + 288.5) / 2 = 218, node centre = 212. */
+  transform: translateY(calc(100% * 6 / 457.5));
+}
+.vp-doc .reading-text .cluster-overview > p > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.vp-doc .reading-text .cluster-overview > p > span {
+  position: absolute;
+  top: 75%;
+}
+@container (max-width: 24rem) {
+  .vp-doc .reading-text .cluster-overview > p > span { top: 94% }
+}
+
+/* Concrete Mathematics. The link is a whole paragraph in the manuscript,
+   so leave it at the end of the solution rather than adding it to the TOC. */
+.vp-doc .reading-text p:has(> span.ignore-header:only-child > a:only-child),
+.vp-doc .reading-text p:has(> a:only-child[href*="#ans-"]) {
+  text-align: end;
+  font-size: .9em;
+  font-weight: 500;
+  break-before: avoid;
+}
+
+/* TAOCP inline-glyph is 1.2em high. In the 40 domino SVGs a square
+   measures 80 viewBox units, with 20 units of padding at either end.
+   The 280-high boards need 280/200 of the two-row board height. */
+.vp-doc .reading-text img.inline-glyph:is(
+  [src*="/dom-u2-"], [src*="/dom-u4-"], [src*="/dom-v3-"], [src*="/dom-l3-"],
+  [src*="/dom-start-"], [src*="/dom-end-"], [src*="/dom-step-"]
+) {
+  height: 1.68em;
+  vertical-align: -.42em;
+}
+
+/* The numbered expansions in §§7.1 and 8.4 have illustrated operands.
+   Keep source rows, and move a tag below the work in a short measure. */
+.vp-doc .reading-text .domino-eq {
+  container: domino / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  margin-block: 1.15em;
+  break-inside: avoid;
+  font-family: KaTeX_Main, "Times New Roman", serif;
+  line-height: 1.96;
+  letter-spacing: normal;
+  overflow-wrap: normal;
+}
+.vp-doc .reading-text .domino-eq-body {
+  justify-self: center;
+  max-width: 100%;
+  min-width: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.vp-doc .reading-text .domino-eq-body:has(> div + div) {
+  text-align: start;
+  text-wrap: pretty;
+}
+.vp-doc .reading-text .domino-eq-body > div + div { margin-top: .18em }
+/* Keep an inverse or power with the closing parenthesis. The word joiner
+   is generated, so the copied text and the search index stay unchanged. */
+.vp-doc .reading-text .domino-eq sup::before { content: "\2060" }
+.vp-doc .reading-text .domino-eq-tag {
+  justify-self: end;
+  padding-inline-start: .8em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container domino (max-width: 32em) {
+  .vp-doc .reading-text .domino-eq-tag {
+    grid-column: 1 / -1;
+    line-height: 1.45;
+  }
+}
+.vp-doc .reading-text .domino-frac {
+  display: inline-grid;
+  vertical-align: middle;
+  grid-template-columns: minmax(0,1fr);
+  max-width: calc(100cqi - 2.7em);
+  line-height: 1.85;
+  text-align: center;
+  text-wrap: balance;
+}
+.vp-doc .reading-text .domino-num { border-bottom: .065em solid currentColor }
+.vp-doc .reading-text .domino-den { padding: .12em .12em 0 }
+.vp-doc .reading-text .domino-cancel > div {
+  padding-inline-start: 1.1em;
+  text-indent: -1.1em;
+}
+.vp-doc .reading-text .domino-cancel-bar { border-bottom: .065em solid currentColor }

@@ -373,7 +373,7 @@ For example, imagine the case where there are two processes running. Assume they
 
 This program, `x86.py`, allows you to see how different thread interleavings either cause or avoid race conditions. See the README for details on how the program works, then answer the questions below.
 
-**Questions**
+### Questions
 
 1. Let’s examine a simple program, “`loop.s`”. First, just read and understand it. Then, run it with these arguments:
 

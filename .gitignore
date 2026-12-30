@@ -1,4 +1,12 @@
 node_modules/
-.vitepress/cache/
 .vitepress/dist/
-__pycache__/
+.vitepress/dist-gh/
+.vitepress/cache/
+.vitepress/.temp/
+.DS_Store
+Thumbs.db
+*.pdf
+*.log
+.env
+.env.*
+dist/

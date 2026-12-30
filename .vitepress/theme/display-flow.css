@@ -1,0 +1,19 @@
+.math-array-l { text-align: left }
+.math-array-r { text-align: right }
+.math-array-c { text-align: center }
+.math-lines .math-row[style*="--row-skip"] > .math-cell { padding-block-start:var(--row-skip) }
+.vp-doc .katex-display .katex-base.math-prose { display:inline; white-space:normal }
+.vp-doc .katex-display .math-prose > :not(.mord.text) { white-space:nowrap }
+.vp-doc .katex-display .math-prose-fragment { display:inline-block }
+.vp-doc .katex-display .math-prose > .mord.text { white-space:normal }
+@container (max-width:31em) {
+  .math-long-left .math-row[style*="--row-skip"] { margin-block-start:calc(.15em + var(--row-skip)) }
+  .math-long-left .math-row[style*="--row-skip"] > .math-cell { padding-block-start:0 }
+}
+@container (max-width:20em) {
+  .math-lines.math-tight-pair { display:inline-block }
+  .math-tight-pair .math-row { display:block; margin-block:.15em }
+  .math-tight-pair .math-cell { display:inline }
+  .math-tight-pair .math-row[style*="--row-skip"] { margin-block-start:calc(.15em + var(--row-skip)) }
+  .math-tight-pair .math-row[style*="--row-skip"] > .math-cell { padding-block-start:0 }
+}

@@ -2,29 +2,31 @@ import Teek from 'vitepress-theme-teek'
 import 'vitepress-theme-teek/theme-chalk/index.css'
 import 'katex/dist/katex.min.css'
 import './custom.css'
-import './bilingual.css'
-import BilingualLayout from './BilingualLayout.vue'
-import type { EnhanceAppContext } from 'vitepress'
-import { tokenizeBook } from '../search-tokenizer'
+import './paper.css'
+import './plates.css'
+import './math-reader.css'
+import './aligned-math.css'
+import './display-flow.css'
+import './branch-flow.css'
+import './tables.css'
+import './table-fit.css'
+import './printouts.css'
+import './stream.css'
+import './content.css'
+import './manuscript.css'
+import './edition.css'
+import './listings.css'
+import './paired-figure.css'
+import ReaderLayout from './ReaderLayout.vue'
 
 export default {
   extends: Teek,
-  Layout: BilingualLayout,
-  enhanceApp({ siteData }: EnhanceAppContext) {
+  Layout: ReaderLayout,
+  enhanceApp() {
     if (typeof window === 'undefined') return
-    const site = siteData.value
-    const theme = site.themeConfig
-    if (theme.search?.provider === 'local') {
-      const opts = theme.search.options ?? {}
-      const mini = opts.miniSearch ?? {}
-      const miniSearch = { ...mini, options: { ...mini.options, tokenize: tokenizeBook } }
-      const search = { ...theme.search, options: { ...opts, miniSearch } }
-      siteData.value = { ...site, themeConfig: { ...theme, search } }
-    }
     const { pathname, search, hash } = window.location
-    const canonicalPath = pathname.replace(/%2b/gi, '+')
-    if (canonicalPath !== pathname) {
-      window.history.replaceState(window.history.state, '', canonicalPath + search + hash)
-    }
+    // VitePress uses the article pathname to produce the SSR class name.
+    const path = pathname.replace(/%2b/gi, '+')
+    if (path !== pathname) window.history.replaceState(window.history.state, '', path + search + hash)
   },
 }

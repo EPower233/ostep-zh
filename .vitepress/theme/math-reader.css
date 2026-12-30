@@ -1,0 +1,237 @@
+/* KaTeX already divides a formula into unbreakable bases at outer operators.
+   Leave radicals, fractions, matrices and aligned environments intact. */
+.vp-doc .katex {
+  letter-spacing: normal;
+  word-spacing: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.vp-doc p.katex-block,
+.vp-doc .book-math-display {
+  margin: 1em 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.vp-doc p.katex-block { container-type: inline-size }
+
+/* Give simple multi-line derivations a real alignment column. The narrow
+   variant can put a long left-hand side over its continuation instead. */
+.math-lines {
+  display: inline-grid;
+  max-width: 100%;
+  vertical-align: middle;
+  text-align: left;
+  grid-template-columns: minmax(min-content, auto);
+  align-items: first baseline;
+  row-gap: .22em;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.math-lines.math-align { grid-template-columns: max-content minmax(min-content, auto) }
+.math-lines.math-center { text-align: center }
+.math-lines .math-row { display: contents }
+.math-left .math-cell:first-child { display: none }
+.math-align .math-cell:first-child { text-align: right }
+.math-clause {
+  display: inline-block;
+  max-width: 100%;
+  min-width: min-content;
+  vertical-align: baseline;
+}
+/* A wrapped clause contributes its first line to a grid row. Otherwise
+   its last line can pull the left side below its own equals sign. */
+.math-cell > .math-clause { baseline-source: first }
+@supports not (baseline-source: first) {
+  .math-cell > .math-clause:first-child { display: inline }
+}
+.vp-doc .reading-text .katex .mord.text > .cjk_fallback {
+  font-family: var(--book-body);
+  font-size: .84em;
+}
+/* Allow Chinese annotations in the outer line of a display to break as
+   prose. Fractions, array cells and radical contents stay indivisible. */
+.vp-doc .katex-display .math-annotation:has(> .mord.text > .cjk_fallback) {
+  display: inline;
+  white-space: normal;
+  line-break: strict;
+}
+.vp-doc .katex-display .math-annotation:has(> .mord.text > .cjk_fallback) > :not(.mord.text) {
+  white-space: nowrap;
+}
+@container (max-width: 31em) {
+  .math-align.math-long-left { display: inline-block }
+  .math-long-left .math-row { display: block; margin-block: .15em }
+  .math-long-left .math-cell { display: inline }
+}
+
+/* Trim only the intercolumn glue in large matrices and two-line
+   permutations, never the glyphs. Use the available measure in em. */
+@container (max-width: 29em) {
+  .vp-doc .katex-display .minner > .mord > .mtable:has(> .arraycolsep:nth-child(n+8))
+    > .arraycolsep[style="width:0.5em;"] {
+    width: clamp(.21em, calc(2.6cqi - .14em), .5em) !important;
+  }
+  .vp-doc .katex-display .math-product .minner > .mord > .mtable:has(> .arraycolsep:nth-child(n+13))
+    > .arraycolsep[style="width:0.5em;"] {
+    width: clamp(.15em, calc(5cqi - .68em), .5em) !important;
+  }
+}
+@container (max-width: 25em) {
+  .vp-doc .katex-display .book-equation:has(.math-product) { flex-basis: 18em }
+}
+@container (max-width: 19em) {
+  .vp-doc .math-product .katex-base > .mspace[style="margin-right:1em;"] { margin-right: 0 !important }
+  .vp-doc .math-product .katex-base > .mspace[style="margin-right:0.2222em;"],
+  .vp-doc .math-product .katex-base > .mspace[style="margin-right:0.2778em;"] { margin-right: .12em !important }
+}
+
+.vp-doc .reading-text .book-math-display > img {
+  margin: 0 auto;
+}
+
+.vp-doc .book-math-display,
+.vp-doc .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.vp-doc .katex-display {
+  margin: 0;
+  padding-block: 0.3em;
+  overflow-y: hidden;
+}
+
+.vp-doc .katex-display > .katex {
+  min-width: min-content;
+  padding-inline: 0.2em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* Let a display use half an em of the gutter on a very narrow phone.
+   Keep the math type scale between 114% and KaTeX's usual 121%. */
+@media (max-width: 359px) {
+  .vp-doc .reading-text p.katex-block {
+    margin-inline: max(-8px, -.5em);
+    max-width: calc(100% + min(16px, 1em));
+  }
+  .vp-doc .reading-text p.katex-block > .katex-display > .katex {
+    font-size: clamp(1.14em, 6cqi, 1.21em);
+  }
+  .vp-doc .reading-text .katex-display .mfrac .mspace[style="margin-right:0.2222em;"] {
+    margin-right: .18em !important;
+  }
+}
+
+.vp-doc .katex-display .katex-base {
+  margin-block: 0.14em;
+}
+
+.vp-doc .math-gap-1::after,
+.vp-doc .math-gap-2::after {
+  content: " ";
+  word-spacing: 0.9167em;
+}
+
+.vp-doc .math-gap-2::after {
+  word-spacing: 1.9167em;
+}
+
+.vp-doc .katex-display > .katex > .katex-html:has(> .book-equation) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Give the equation first claim on space up to its unwrapped width.
+   Only drop the number below when even its longest base cannot fit beside it. */
+.vp-doc .book-equation {
+  flex: 999 1 min-content;
+  max-width: max-content;
+}
+
+/* Give parallel clauses room for a complete assignment before reserving
+   a number column on a phone. A shorter line keeps its intrinsic width. */
+.vp-doc .book-equation:has(> .math-gap-2) {
+  flex-basis: 14em;
+}
+
+/* Share any remaining space between two equal columns for centering. */
+.vp-doc .katex-display .katex-html:has(> .book-equation)::before {
+  content: "";
+  flex: 1 0 0;
+}
+
+.vp-doc .katex-display > .katex > .katex-html > .katex-tag {
+  position: static;
+  flex: 1 0 0;
+  min-width: max-content;
+  padding-inline-start: 0.8em;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* KaTeX's empty tag strut duplicates the entire equation height on a new
+   line. Flex already handles centering. Keep a lone label in view as a
+   wide matrix scrolls above it. */
+.vp-doc .katex-tag > .katex-strut {
+  display: none;
+}
+
+.vp-doc .katex-tag > .mord:nth-child(2):last-child {
+  display: inline-block;
+  position: sticky;
+  inset-inline-end: 0.2em;
+}
+
+/* Retain the surrounding text baseline. Explicit wbr elements in long
+   formulas are the only intended breaks inside inline math. */
+.vp-doc :not(.katex-display) > .katex {
+  white-space: nowrap;
+}
+
+/* Give the browser an inline text boundary next to KaTeX's atomic boxes.
+   Keep opening brackets with the first base, and punctuation with the last.
+   A word joiner on both sides would tie whole comma-separated lists together. */
+.vp-doc :not(.katex-display) > .katex::before {
+  content: "\2063";
+}
+
+.vp-doc :not(.katex-display) > .katex::after {
+  content: "\2060";
+}
+
+/* Flex passes through the mathematical baseline of a scrollable base.
+   Leave room for punctuation on either side in a narrow paragraph. */
+.vp-doc .math-unit {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: calc(100% - 1.4em);
+  margin-inline: -0.2em;
+}
+
+.vp-doc .math-unit > .katex-base {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  padding: 0.3em 0.2em 0.4em;
+  margin-block: -0.3em -0.4em;
+}
+
+/* Let the table own any horizontal scrolling. Respect nowrap in headers. */
+.vp-doc .book-table :not(.katex-display) > .katex {
+  white-space: inherit;
+}
+
+.vp-doc .book-table .math-unit {
+  display: contents;
+}
+
+.vp-doc .book-table .math-unit > .katex-base {
+  overflow: visible;
+  padding: 0;
+  margin: 0;
+}

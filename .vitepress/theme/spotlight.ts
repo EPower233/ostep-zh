@@ -1,105 +1,138 @@
-// A VitePress wrapper can contain an entire article. Only measure the
-// reading unit under the pointer, in the pane where the hit occurred.
-type Band = { top: number; bottom: number }
-const rect = (el: Element) => el.getBoundingClientRect()
-const containsY = (r: Band, y: number) => y >= r.top && y < r.bottom
+// Take geometry from the line the reader can see. A .reading-text or
+// .book-part can be many screens high, including not-yet-loaded sections.
+type Band = { top: number, bottom: number }
+type Area = Band & { left: number, right: number }
+const rect = (e: Element) => e.getBoundingClientRect()
+const valid = (r: DOMRect) => r.height > 0 && r.width > 0
 
-// A Range gives the browser's actual line breaks, including mixed fonts
-// and wrapped inline math. Never descend into KaTeX's parallel MathML tree.
-function proseLine(el: Element, y: number): Band | undefined {
-  const area = rect(el)
-  const css = getComputedStyle(el)
-  const leading = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.6
+// One Range per text node allows the browser to do the line breaking. Treat
+// inline equations as atomic runs so a subscript cannot become its own line.
+function proseLine(e: Element, y: number): Band | undefined {
+  const area = rect(e)
+  const style = getComputedStyle(e)
+  const leading = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6
   if (area.height <= leading * 1.25) return area
+  const bands: Band[] = []
   const range = document.createRange()
-  const runs: Band[] = []
-  function collect(rects: DOMRectList) {
-    for (const r of Array.from(rects)) {
-      if (r.width && r.height && r.top <= y + leading && r.bottom >= y - leading) runs.push(r)
+  function visit(n: Node) {
+    if (n instanceof Element) {
+      if (n.matches('.header-anchor, .part-label, .step-id, .footnote-ref, .taocp-ans-link, [aria-hidden="true"]')) return
+      if (n.matches('.katex, .math-unit, img, svg')) {
+        for (const r of Array.from(n.getClientRects())) if (valid(r)) bands.push(r)
+        return
+      }
+      if (n.matches('p, ol, ul, pre, table, figure, .book-figure, .katex-display')) return
+      n.childNodes.forEach(visit)
+    } else if (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) {
+      range.selectNodeContents(n)
+      for (const r of Array.from(range.getClientRects())) if (valid(r)) bands.push(r)
     }
   }
-  function visit(node: Node) {
-    if (node instanceof Element) {
-      if (node.matches('[hidden], [aria-hidden="true"], .header-anchor, .katex-mathml, .footnote-ref, button')) return
-      if (node.matches('p, ol, ul, pre, table, figure, .katex-display')) return
-      if (node.matches('.katex, img, svg')) collect(node.getClientRects())
-      else node.childNodes.forEach(visit)
-    } else if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
-      range.selectNodeContents(node)
-      collect(range.getClientRects())
-    }
-  }
-  el.childNodes.forEach(visit)
-
+  e.childNodes.forEach(visit)
+  if (!bands.length) return
+  // Merge neighbouring glyph runs sharing a baseline. Reading the gaps
+  // between actual rows also covers descenders and the final short line.
   const rows: Band[] = []
-  for (const run of runs.sort((a, b) => a.top - b.top)) {
+  for (const b of bands.sort((a, b) => a.top - b.top)) {
     const prev = rows[rows.length - 1]
-    if (prev && prev.bottom - run.top > .42 * Math.min(prev.bottom - prev.top, run.bottom - run.top)) {
-      prev.bottom = Math.max(prev.bottom, run.bottom)
-    } else rows.push({ top: run.top, bottom: run.bottom })
+    if (prev && prev.bottom - b.top > Math.min(b.bottom - b.top, prev.bottom - prev.top) * .42) {
+      prev.bottom = Math.max(prev.bottom, b.bottom)
+    } else rows.push({ top: b.top, bottom: b.bottom })
   }
-  for (const [i, row] of rows.entries()) {
-    const pad = Math.max(1, (leading - (row.bottom - row.top)) / 2)
-    const top = Math.max(row.top - pad, i ? (row.top + rows[i - 1].bottom) / 2 : area.top)
-    const bottom = Math.min(row.bottom + pad, i + 1 < rows.length ? (rows[i + 1].top + row.bottom) / 2 : area.bottom)
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]
+    const pad = Math.max(1, (leading - row.bottom + row.top) / 2)
+    const top = i ? (row.top + rows[i-1].bottom) / 2 : Math.max(area.top, row.top - pad)
+    const bottom = i+1 < rows.length ? (row.bottom + rows[i+1].top) / 2 : Math.min(area.bottom, row.bottom + pad)
     if (y >= top - 1 && y < bottom + 1) return { top, bottom }
   }
 }
 
-function codeLine(pre: Element, hit: Element, y: number): Band | undefined {
-  const line = hit.closest('.line')
-  const run = line && Array.from(line.getClientRects()).find(r => containsY(r, y))
-  if (run) return run
-  // Also cover a plain fence and the blank area after the end of a line.
-  const code = pre.querySelector('code') || pre
-  const css = getComputedStyle(code)
-  const step = parseFloat(css.lineHeight)
-  const start = rect(code).top + parseFloat(css.paddingTop) - code.scrollTop
-  if (!(step > 0) || y < start || y > rect(code).bottom) return
-  const top = start + Math.floor((y - start) / step) * step
-  return { top, bottom: top + step }
+function equationLine(display: Element, y: number): Band {
+  // .math-row can be display:contents. Use real cells on either side of
+  // the alignment mark, including the space between an equation and its tag.
+  for (const row of Array.from(display.querySelectorAll('.math-row'))) {
+    const cells = Array.from(row.querySelectorAll('.math-cell')).flatMap(e => Array.from(e.getClientRects())).filter(valid)
+    if (!cells.length) continue
+    const top = Math.min(...cells.map(r => r.top))
+    const bottom = Math.max(...cells.map(r => r.bottom))
+    if (y >= top - 3 && y < bottom + 3) return { top, bottom }
+  }
+  return rect(display)
 }
 
-export function spotlightAt(x: number, y: number) {
+type Spotlight = Area & { pane: Element }
+
+// A long jump, a pane change or a band following the cursor inside a tall
+// illustration should land immediately. Only tween nearby reading lines.
+export function canGlide(from: Spotlight | undefined, to: Spotlight) {
+  return !!from && from.pane === to.pane &&
+    from.bottom - from.top < 96 && to.bottom - to.top < 96 &&
+    Math.abs(to.top - from.top) < 96 && Math.abs(to.bottom - from.bottom) < 96 &&
+    Math.abs(to.left - from.left) < 96 && Math.abs(to.right - from.right) < 96
+}
+
+export function spotlightAt(x: number, y: number, bridge = true): Spotlight | undefined {
   const hit = document.elementFromPoint(x, y)
-  const pane = hit?.closest('.VPDoc main .vp-doc, .VPDoc .bilingual-peer-pane.vp-doc')
-  if (!hit || !pane || hit.closest('button, dialog, [hidden], [inert], .header-anchor, .katex-mathml') ||
+  const pane = hit?.closest('.VPDoc main .vp-doc')
+  if (!hit || !pane || hit.closest('button, .book-pending, .book-anchor, .book-columns, dialog') ||
       document.querySelector('dialog[open]')) return
   const column = rect(pane)
+  if (x < column.left || x > column.right) return
   const row = hit.closest('tr')
-  const pre = hit.closest('pre')
-  const display = hit.closest('.katex-display, .katex-block')
-  const image = hit.closest('img:not(.inline-glyph, .inline-diagram, .tree-glyph)')
-  const prose = hit.closest('p, li, dt, dd, figcaption, h1, h2, h3, h4, h5, h6, th, td, .figure-caption')
+  const equation = hit.closest('.katex-display, .katex-block')
+  const image = hit.closest('img[data-plate], .book-figure img, figure img')
+  const code = hit.closest('pre')
+  const prose = hit.closest('p, li, dt, dd, figcaption, h1, h2, h3, h4, h5, h6, .book-notation > div, .v3-sequence > div, .algorithm-step, th, td')
   let band: Band | undefined
-  let region: DOMRect
-  if (pre) {
-    region = rect(pre)
-    band = codeLine(pre, hit, y)
-  } else if (row && rect(row).height <= 96) {
-    region = rect(row.closest('.book-table') || row)
+  let region: Area = column
+  if (row && rect(row).height < 150) {
     band = rect(row)
-  } else if (display) {
-    region = rect(display)
-    const base = hit.closest('.katex-base, .base')
-    band = base ? rect(base) : region
+    region = rect(row.closest('.book-table') || row)
   } else if (image) {
     band = region = rect(image)
-  } else if (prose && pane.contains(prose)) {
-    region = rect(prose)
+  } else if (equation) {
+    band = equationLine(equation, y)
+    region = rect(equation)
+  } else if (code) {
+    const line = hit.closest('.line') || Array.from(code.querySelectorAll('.line')).find(e => {
+      const r = rect(e)
+      return y >= r.top && y <= r.bottom
+    })
+    region = rect(code)
+    if (line) band = rect(line)
+    else {
+      const css = getComputedStyle(code)
+      const step = parseFloat(css.lineHeight)
+      const start = region.top + parseFloat(css.paddingTop) - code.scrollTop
+      if (!(step > 0) || y < start) return
+      const top = start + Math.floor((y - start) / step) * step
+      band = { top, bottom: top + step }
+    }
+  } else if (prose && !prose.matches('.book-figure, .book-anchor')) {
     band = proseLine(prose, y)
-  } else return
+    region = rect(prose)
+  } else {
+    // Bridge a normal paragraph margin only when real lines flank it in
+    // this pane. Never keep a stale box over a control or an empty section.
+    if (!bridge) return
+    const above = spotlightAt(x, y - 22, false)
+    const below = spotlightAt(x, y + 22, false)
+    if (above?.pane !== pane || below?.pane !== pane || below.top - above.bottom > 24) return
+    return y < (above.bottom + below.top) / 2 ? above : below
+  }
   if (!band) return
-
-  // Respect both the pane and any nested scrollport. Cap very tall objects
-  // (a matrix or full-page illustration) even on a large desktop monitor.
-  const clip = rect(hit.closest('.book-table') || pane)
-  const left = Math.max(0, column.left, clip.left, region.left)
-  const right = Math.min(window.innerWidth, column.right, clip.right, region.right)
-  const height = Math.min(120, window.innerHeight / 4, band.bottom - band.top)
-  const start = Math.max(band.top, Math.min(band.bottom - height, y - height / 2))
-  const top = Math.max(0, column.top, clip.top, region.top, start)
-  const bottom = Math.min(window.innerHeight, column.bottom, clip.bottom, region.bottom, start + height)
-  if (right <= left || bottom <= top || y < top - 2 || y > bottom + 2) return
+  let { top, bottom } = band
+  const left = Math.max(column.left, region.left), right = Math.min(column.right, region.right)
+  // A full-page plate or an unusually tall matrix should never tint the
+  // whole screen. Keep a reading band centred on the pointer in that case.
+  if (bottom - top > window.innerHeight * .65) {
+    const height = Math.min(96, window.innerHeight * .25)
+    top = Math.max(top, Math.min(bottom - height, y - height / 2))
+    bottom = top + height
+  }
+  top = Math.max(0, region.top, top)
+  bottom = Math.min(window.innerHeight, region.bottom, bottom)
+  if (right <= left || bottom <= top || y < top - 5 || y > bottom + 5) return
   return { pane, left, right, top, bottom }
 }

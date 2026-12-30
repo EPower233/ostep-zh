@@ -1,0 +1,123 @@
+/* MIX output and examples whose rows or columns have meaning. */
+.vp-doc .reading-text .book-printout {
+  container-type: inline-size;
+  margin-block: 1.15em;
+  color: var(--vp-c-text-1);
+  font: var(--taocp-body-size)/1.62 var(--vp-font-family-mono);
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.vp-doc .reading-text .book-printout:has(+ .book-number) { margin-bottom: .25em }
+.vp-doc .reading-text .book-printout > pre {
+  margin: 0 auto;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* One source row holds the left and right sets of five print columns.
+   Narrow readers see the left set first, then the right set. */
+.vp-doc .reading-text .print-primes > pre {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  column-gap: 2ch;
+  white-space: normal;
+}
+.vp-doc .print-primes pre > span { white-space: pre }
+.vp-doc .print-primes .print-title {
+  grid-column: 1 / -1;
+  padding-bottom: .5em;
+}
+@container (max-width: 59ch) {
+  .vp-doc .reading-text .print-primes > pre { grid-template-columns: max-content }
+  .vp-doc .print-primes .prime-right { order: 1 }
+  .vp-doc .print-primes .print-title + span + .prime-right {
+    border-block-start: 1px solid var(--book-hairline);
+    margin-block-start: .6em;
+    padding-block-start: .6em;
+  }
+}
+
+/* Keep Shiki's copy action for runs of output words and decimal numbers. */
+.vp-doc .reading-text .print-words div.language-text { margin-block: 0 }
+.vp-doc .reading-text .print-words div.language-text code {
+  white-space: pre-wrap;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  padding-inline: .8em;
+  text-align: center;
+  min-width: 0;
+}
+
+/* Wrap the pseudocode only at explicit argument and condition boundaries. */
+@container (max-width: 57ch) {
+  .vp-doc .reading-text .print-diff > pre {
+    white-space: normal;
+    width: 100%;
+  }
+  .vp-doc .print-diff pre > span {
+    display: block;
+    white-space: normal;
+    padding-inline-start: 2ch;
+    text-indent: -2ch;
+  }
+  .vp-doc .print-diff bdi { white-space: nowrap }
+  .vp-doc .print-diff pre > .depth-1 { padding-inline-start: 4ch }
+  .vp-doc .print-diff pre > .depth-2 { padding-inline-start: 6ch }
+  .vp-doc .print-diff pre > .depth-3 { padding-inline-start: 6ch }
+}
+
+/* Each group is eight adjacent memory cells. Keep all four groups on a line. */
+@container (max-width: 39ch) {
+  .vp-doc .reading-text .print-memory > pre {
+    font-size: clamp(.875rem, 4.6cqi, 1em);
+    word-spacing: -.5ch;
+  }
+}
+
+/* The alternation is structural: adjacent rows share half-cell offsets. */
+.vp-doc .reading-text .print-frieze > pre {
+  white-space: normal;
+  width: min(100%, 54ch);
+}
+.vp-doc .print-frieze pre > span {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  text-align: center;
+  padding-inline-end: calc(100% / 27);
+}
+.vp-doc .print-frieze pre > span:nth-child(even) {
+  padding-inline: calc(100% / 27) 0;
+}
+.vp-doc .print-frieze bdi:first-child,
+.vp-doc .print-frieze bdi:last-child { letter-spacing: -.15em }
+
+/* The longer answer has 21 entries and an ellipsis on each row. */
+.vp-doc .reading-text .print-frieze-long > pre {
+  width: min(100%, 36em);
+  font: .95em/1.55 KaTeX_Main, "Times New Roman", serif;
+  font-variant-numeric: tabular-nums;
+}
+.vp-doc .print-frieze-long pre > span {
+  grid-template-columns: repeat(22, minmax(0, 1fr));
+  padding-inline: 0 calc(100% / 45);
+  min-width: 20em;
+  justify-items: center;
+}
+.vp-doc .print-frieze-long pre > span:nth-child(even) { padding-inline: calc(100% / 45) 0 }
+.vp-doc .print-frieze-long bdi:first-child,
+.vp-doc .print-frieze-long bdi:last-child { letter-spacing: normal }
+.vp-doc .print-frieze-long bdi:last-child {
+  font: .85em/1 "Times New Roman", serif;
+  align-self: center;
+}
+@container (max-width: 20em) {
+  .vp-doc .reading-text .print-frieze-long > pre { font-size: .875em }
+}

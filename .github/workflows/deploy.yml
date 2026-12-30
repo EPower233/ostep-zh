@@ -1,56 +1,46 @@
-name: Deploy VitePress site to GitHub Pages
-
+name: Build and publish reading edition
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
-
 jobs:
-  build:
+  book:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Setup Node
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
-      - name: Setup Pages
+      - uses: actions/configure-pages@v5
         id: pages
-        uses: actions/configure-pages@v5
-      - name: Install dependencies
-        run: npm ci
-      - name: Build with VitePress
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm test
+      - name: Render and verify book
+        env:
+          BOOK_BUILD_WORKERS: '1'
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}
         run: |
-          base="${{ steps.pages.outputs.base_path }}"
-          case "$base" in
-            ""|"/") export PAGES_BASE_PATH="/" ;;
-            */) export PAGES_BASE_PATH="$base" ;;
-            *) export PAGES_BASE_PATH="$base/" ;;
-          esac
+          base="/${SITE_BASE#/}"
+          export PAGES_BASE_PATH="${base%/}/"
           npm run build
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
+          node .vitepress/check-site.mjs
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: .vitepress/dist
-
-  deploy:
+  publish:
+    needs: book
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: publish
         uses: actions/deploy-pages@v4

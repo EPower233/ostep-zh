@@ -1,0 +1,111 @@
+/* The light sheet is a reading preference. Keep it stable even when Teek
+   writes its spread palette directly onto the document element. */
+@media screen {
+  html:is([data-book-cream], [data-tone="cream"]):not(.dark) {
+    color-scheme: light;
+    --sheet: #f9f4e8;
+    --sheet-edge: #f3eddf;
+    --sheet-panel: #fffbf2;
+    --sheet-inset: #ebe3d2;
+    --vp-c-bg: var(--sheet) !important;
+    --vp-c-bg-alt: var(--sheet-edge) !important;
+    --vp-c-bg-soft: #f2ebdc !important;
+    --vp-c-bg-elv: var(--sheet-panel) !important;
+    --vp-c-bg-mute: var(--sheet-inset);
+    --vp-c-gutter: #e3d9c6;
+    --vp-c-border: #cfc2aa;
+    --vp-c-divider: #dfd4bf;
+    --vp-c-text-1: #362e23 !important;
+    --vp-c-text-2: #665947 !important;
+    --vp-c-text-3: #71614f !important;
+    --vp-c-default-soft: #6f552313;
+    --vp-c-gray-soft: #6f552313;
+    --vp-code-block-bg: var(--sheet-edge);
+    --vp-code-bg: #78572612;
+    --vp-nav-bg-color: var(--sheet);
+    --vp-nav-screen-bg-color: var(--sheet);
+    --vp-local-nav-bg-color: var(--sheet);
+    --vp-sidebar-bg-color: var(--sheet-edge);
+    --vp-input-switch-bg-color: var(--sheet-inset);
+    --tk-bg-color-elm: var(--sheet-panel) !important;
+    --tk-bg-color-mute: var(--sheet-inset) !important;
+    --tk-fill-color-dark: var(--sheet-inset);
+    --tk-fill-color-light: var(--sheet-edge);
+    --tk-theme-enhance-inner-bg-color: var(--sheet-inset);
+    --tk-text-color-secondary: #71614f;
+    --tk-text-color-placeholder: #7c6f5c;
+  }
+
+  /* With diffusion, tint the edge and controls lightly. Keep paper and ink
+     independent of the swatch used for links and selected items. */
+  @supports (color: color-mix(in srgb, white, red)) {
+    html:is([data-book-cream], [data-tone="cream"])[data-reader-spread]:not(.dark) {
+      --sheet-edge: color-mix(in srgb, #f3eddf 97%, var(--vp-c-brand-1));
+      --sheet-inset: color-mix(in srgb, #ebe3d2 95%, var(--vp-c-brand-1));
+      --vp-c-bg-soft: var(--sheet-edge) !important;
+    }
+  }
+
+  /* Teek 1.6.3 emits tk-primary for both primary swatches. */
+  html[theme-color="tk-primary"] {
+    --vp-c-brand-1: var(--tk-color-primary);
+    --vp-c-brand-2: var(--tk-color-primary-light-3);
+    --vp-c-brand-3: var(--tk-color-primary-light-5);
+    --vp-c-brand-soft: var(--tk-color-primary-light-8);
+  }
+  html[theme-color="ep-primary"] {
+    --vp-c-brand-1: var(--tk-el-color-primary);
+    --vp-c-brand-2: var(--tk-el-color-primary-light-3);
+    --vp-c-brand-3: var(--tk-el-color-primary-light-5);
+    --vp-c-brand-soft: var(--tk-el-color-primary-light-8);
+  }
+}
+
+
+/* Reading colors only. Keep the raw <html> swatch available to Teek. */
+@media screen {
+  @supports (color: color-mix(in srgb, white, red)) {
+    :root {
+      --reader-swatch: var(--vp-c-brand-1);
+      --reader-link: color-mix(in srgb, var(--reader-swatch) 39%, #090b0e);
+      --reader-muted: #62636a;
+      --reader-paper-ink: #302c31;
+    }
+    :root:is([data-tone="cream"], [data-book-cream]):not(.dark) {
+      --reader-link: color-mix(in srgb, var(--reader-swatch) 33%, #211307);
+      --reader-muted: #71614f;
+      --reader-paper-ink: #362e23;
+    }
+    :root.dark {
+      --reader-link: color-mix(in srgb, var(--reader-swatch) 39%, white);
+      --reader-muted: #a7a7b1;
+      --reader-paper-ink: #efefef;
+    }
+    @supports (color: oklch(from red min(l, .48) min(c, .15) h / 1)) {
+      :root { --reader-link: oklch(from var(--reader-swatch) min(l, .48) min(c, .16) h / 1) }
+      :root:is([data-tone="cream"], [data-book-cream]):not(.dark) {
+        --reader-link: oklch(from var(--reader-swatch) min(l, .455) min(calc(c * .82), .11) h / 1);
+      }
+      :root.dark { --reader-link: oklch(from var(--reader-swatch) max(l, .765) min(c, .145) h / 1) }
+    }
+    body {
+      --vp-c-brand-1: var(--reader-link);
+      --vp-c-brand-2: color-mix(in srgb, var(--reader-link) 82%, var(--reader-paper-ink));
+      --vp-c-text-3: var(--reader-muted);
+      --vp-c-brand-soft: color-mix(in srgb, var(--reader-link) 11%, transparent);
+      --vp-code-color: var(--reader-link);
+      --vp-button-brand-bg: var(--reader-link);
+      --vp-button-brand-text: var(--vp-c-bg);
+      --vp-button-brand-hover-text: var(--vp-c-bg);
+      --vp-button-brand-hover-bg: var(--vp-c-brand-2);
+      --tk-theme-color: var(--reader-link);
+      --green: var(--vp-c-brand-1);
+      --mint: var(--vp-c-brand-soft);
+      --green2: var(--vp-c-brand-2);
+      --accent: var(--green);
+      --book-accent: var(--green);
+      --soft: var(--reader-muted);
+      --rule: color-mix(in srgb, var(--green) 64%, transparent);
+    }
+  }
+}

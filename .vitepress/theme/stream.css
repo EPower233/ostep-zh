@@ -1,0 +1,59 @@
+/* A part can start or end only between complete typesetting units. Keep the
+   normal, collapsing paragraph margins when two parts have both arrived. */
+.vp-doc .reading-text .book-pending {
+  min-height: var(--book-saved, var(--est-wide));
+  overflow-anchor: none;
+}
+@media (max-width: 650px) {
+  .vp-doc .reading-text .book-pending { min-height: var(--book-saved, var(--est-mobile)) }
+}
+.book-wait {
+  position: sticky;
+  top: var(--book-offset);
+  padding: 1.3em 0;
+  text-align: center;
+  color: var(--vp-c-text-2);
+  font-size: .9em;
+  scroll-margin-top: var(--book-offset);
+}
+.book-wait a { display: inline-block; padding: .55em 1em; scroll-margin-top: var(--book-offset) }
+.vp-doc .reading-text .book-pending[aria-busy] .book-load {
+  color: var(--vp-c-text-2);
+  cursor: progress;
+  text-decoration: none;
+}
+.book-failed .book-wait { border-block: 1px solid var(--vp-c-divider) }
+.book-print {
+  --book-offset: 1em;
+  padding-inline: clamp(16px, 4vw, 44px);
+}
+.book-print > :is(header, main) {
+  max-width: var(--book-measure);
+  margin: auto;
+}
+.book-print > header {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  margin-bottom: 2em;
+  font-size: 14px;
+  color: var(--vp-c-brand-1);
+}
+.book-print > main { padding-bottom: 12vh }
+.book-print .vp-doc .reading-text :is(.katex-display, img, .math-unit) { cursor: auto }
+.book-print .vp-doc .reading-text a[href] img { cursor: pointer }
+.book-print .copy { display: none }
+@media print, (scripting: none) {
+  .vp-doc .reading-text .book-pending { min-height: 0 }
+  .vp-doc .reading-text .book-pending ~ .book-pending { display: none }
+}
+@media print {
+  .book-print { padding: 0 }
+  .book-print > header { display: none }
+  .book-print > main { max-width: none; padding: 0 }
+  .book-print .vp-doc .reading-text :is(.book-table,pre,.katex-display,.math-unit > .katex-base) {
+    max-height: none;
+    overflow: visible;
+  }
+}

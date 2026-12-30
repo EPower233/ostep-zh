@@ -1,210 +1,701 @@
-/* Critical for embedded SVG @media (prefers-color-scheme: dark) to follow manual site theme toggle */
+/* Keep the page palette and embedded SVG media queries in sync. */
 html {
   color-scheme: light;
+  --taocp-body-size: calc(17px + var(--book-adjust, 0px));
+  --book-leading: 1.86;
   --book-measure: 768px;
+  --book-offset: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 22px);
+  --book-accent: var(--vp-c-brand-1);
   --book-hairline: color-mix(in srgb, var(--vp-c-text-1) 12%, transparent);
+  --book-pane: color-mix(in srgb, var(--vp-c-brand-1) 4.6%, var(--vp-c-bg));
+  --book-body: var(--vp-font-family-base);
+}
+html.dark { color-scheme: dark }
+html[data-book-face="serif"] {
+  --book-body: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'Source Han Serif SC',
+    'Noto Serif CJK SC', 'STSong', 'SimSun', serif;
+}
+html[data-book-width="wide"] { --book-measure: 920px }
+html[data-book-width="compact"] { --book-measure: 644px }
+@media (max-width: 959px) {
+  html { --book-offset: calc(var(--vp-nav-height) + var(--vp-local-nav-height, 48px) + 14px) }
+}
+@media (max-width: 767px) {
+  html {
+    --taocp-body-size: calc(16px + var(--book-adjust, 0px));
+    --book-leading: 1.83;
+  }
 }
 
-html.dark {
-  color-scheme: dark;
-}
-
-.Layout .VPDoc > .container > .content { min-width: 0; }
-.Layout .VPDoc.has-sidebar .content-container { max-width: var(--book-measure); }
-@media (min-width: 1280px) {
-  .Layout .VPDoc > .container > .aside { padding-left: 24px; max-width: 244px; flex-shrink: 0; }
-  .Layout .VPDoc .aside-container, .Layout .VPDoc .aside-curtain { width: 220px; }
-}
-.Layout .VPDoc .aside-container { scrollbar-width: thin; }
-.Layout .VPDoc .aside-container::-webkit-scrollbar { width: 4px; }
+.Layout .VPDoc > .container > .content { min-width: 0 }
+.Layout .VPDoc.has-sidebar .content-container { max-width: var(--book-measure) }
+.Layout .VPDoc .aside-container { scrollbar-width: thin }
+.Layout .VPDoc .aside-container::-webkit-scrollbar { width: 4px }
 .Layout .VPDoc .aside-container::-webkit-scrollbar-thumb {
   background: var(--vp-c-divider);
   border-radius: 1em;
 }
-
-/* Suppress residual Teek blog chrome & mobile floating button overlap */
-.tk-article-analyze,
-.tk-article-breadcrumb,
-.tk-article-update { display: none !important; }
-@media (max-width: 767px) {
-  .tk-right-bottom-button { opacity: 0.72; transform: scale(0.86); transform-origin: right bottom; }
+.Layout .VPDoc .aside-content { padding-bottom: 60px }
+.Layout .VPDoc { padding-top: 40px }
+.Layout .VPDoc .aside-container {
+  padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + var(--vp-doc-top-height, 0px) + 40px);
+}
+@media (min-width:960px) {
+  .Layout .VPDoc > .container > .content { padding-inline: 18px }
+  .Layout .VPDoc.has-sidebar { padding-inline: 24px }
+}
+@media (min-width:1280px) {
+  .Layout .VPDoc > .container > .aside { padding-left: 24px; max-width: 236px; flex-shrink: 0 }
+  .Layout .VPDoc .aside-container, .Layout .VPDoc .aside-curtain { width: 212px }
+}
+/* Let a full line of mathematics fit when VitePress first opens its right sidebar. */
+@media (min-width:960px) and (max-width:1359px) {
+  .Layout { --vp-sidebar-width: 240px }
+  .Layout .VPSidebar, .Layout .VPNavBar.has-sidebar .container > .title { padding-inline: 22px }
+  .Layout .VPDoc.has-sidebar { padding-inline: 16px }
+  .Layout .VPDoc > .container > .content { padding-inline: 12px }
+}
+/* Leave room for the same equations on a landscape tablet. */
+@media (min-width:960px) and (max-width:1063px) {
+  .Layout { --vp-sidebar-width: clamp(200px, calc(100vw - 824px), 240px) }
+  .Layout .VPSidebar, .Layout .VPNavBar.has-sidebar .container > .title { padding-inline: 15px }
+  .Layout .VPNavBarTitle > .title { font-size: 15px }
+}
+@media (min-width:1280px) and (max-width:1359px) {
+  .Layout .VPDoc > .container > .aside { padding-left: 18px; max-width: 216px }
+  .Layout .VPDoc .aside-container, .Layout .VPDoc .aside-curtain { width: 198px }
+}
+@media (max-width:767px) {
+  .Layout .VPDoc { padding: 22px clamp(16px, 4.5vw, 24px) 60px }
 }
 
-/* KaTeX supplies unbreakable bases and legal breaks between them. Leave
-   inline math on the text baseline. Only a display owns a scroll region. */
-.vp-doc .katex {
-  letter-spacing: normal;
-  word-spacing: normal;
-  word-break: normal;
-  overflow-wrap: normal;
+/* Maintain a roughly 45-character line as the sidebar first appears.
+   Use the same type scale for text, notation, tables and code. */
+@media (min-width: 768px) and (max-width: 831px) {
+  html {
+    --taocp-body-size: calc(clamp(16px, (100vw - 32px) / 45.35, 17px) + var(--book-adjust, 0px));
+  }
+  .Layout .VPDoc { padding-inline: clamp(16px, (100vw - 768px) / 2, 32px) }
+}
+@media (min-width: 960px) and (max-width: 1023px) {
+  html {
+    --taocp-body-size: calc(clamp(16px, (100vw - 232px) / 45.35, 17px) + var(--book-adjust, 0px));
+  }
+  .Layout .VPDoc.has-sidebar { padding-inline: clamp(8px, (100vw - 984px) / 4, 16px) }
+  .Layout .VPDoc > .container > .content { padding-inline: clamp(8px, (100vw - 984px) / 4, 12px) }
 }
 
-/* KaTeX_Main has no Han glyphs. Prefer scalable CJK fonts at small script
-   sizes, without replacing math letters, operators, digits or equation tags. */
-.katex .katex-html .cjk_fallback {
-  font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  font-size: .90em;
+.VPNavBar > .wrapper > .container > .title { min-width: 0; flex-shrink: 1 }
+/* The theme leaves the toolbar's end padding transparent on tablets.
+   Cover that strip so the article cannot show through when scrolling. */
+@media (min-width: 960px) and (max-width: 1279px) {
+  .Layout .VPNavBar.has-sidebar .content-body {
+    margin-inline-end: -32px;
+    padding-inline-end: 32px;
+    pointer-events: auto;
+  }
 }
-html.reader-serif .katex .katex-html .cjk_fallback {
-  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Noto Serif CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+@media (min-width: 768px) and (max-width: 1220px) {
+  .VPNavBar .VPNavBarMenuLink .volume-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .VPNavBar .VPNavBarMenuLink { padding-inline: clamp(8px,1vw,12px) }
 }
-.katex .msupsub .katex-sizing .cjk_fallback {
-  font-size: .96em;
+@media (min-width: 1221px) and (max-width: 1370px) {
+  .VPNavBar .VPNavBarMenuLink { padding-inline: 9px }
 }
-.katex .msupsub .mord.text > .cjk_fallback:first-child {
-  padding-inline-start: .14em;
+@media (max-width: 359px) {
+  .VPNavBar .wrapper { padding-inline: 12px }
+  .VPNavBar .VPNavBarTitle .title { font-size: 15px }
+  .Layout .VPLocalNav .container :is(.menu,.VPLocalNavOutlineDropdown) { padding-inline: 12px }
 }
-
-.vp-doc .katex-display {
-  max-width: 100%;
-  overflow-x: auto;
-  padding-block: 0.25em;
-}
-
-.vp-doc .katex-display > .katex {
-  min-width: min-content;
-  padding-inline: .18em;
+.VPNavBarTitle > .title > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
   white-space: normal;
+  line-height: 1.24;
   text-wrap: balance;
 }
-
-/* Keep aligned row numbers together. KaTeX 0.19 uses .katex-tag. */
-.vp-doc .katex-display > .katex > .katex-html:has(> :is(.katex-tag, .tag)) {
-  display: flex;
-  align-items: baseline;
-  white-space: nowrap;
+.tk-article-analyze { display: none }
+.vp-doc .reading-text {
+  font-size: var(--taocp-body-size);
+  font-family: var(--book-body);
+  line-height: var(--book-leading);
+  color: var(--vp-c-text-1);
+  line-break: strict;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-kerning: normal;
 }
-
-/* A single align/matrix base stays with its tag. An ordinary long sum may
-   use multiple lines, breaking only where KaTeX has already split it. */
-.vp-doc .katex-display .katex-html:has(> :is(.katex-base, .base) + :is(.katex-base, .base)) {
-  flex-wrap: wrap;
-  justify-content: center;
+.vp-doc .reading-text [id] { scroll-margin-top: var(--book-offset) }
+.vp-doc .reading-text .book-anchor {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  height: 0;
+  line-height: 0;
+  border: none;
 }
-
-.vp-doc .katex-display > .katex > .katex-html:has(> :is(.katex-tag, .tag))::before {
-  content: "";
-  flex: 1 0 1em;
-}
-
-.vp-doc .katex-display > .katex > .katex-html > :is(.katex-tag, .tag) {
-  position: static;
-  flex: 1 0 auto;
-  text-align: right;
-  padding-left: 1.25em;
-}
-
-.vp-doc img[src$='.svg'] {
-  display: block;
-  margin: 1.15rem auto;
-  max-width: 100%;
-  height: auto;
-}
-.vp-doc img[data-plate] { cursor: zoom-in; outline-offset: 4px; }
-
-.vp-doc .book-table {
-  max-width: 100%;
-  margin: 20px 0;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-}
-
-.vp-doc .book-table > table {
-  display: table;
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow: visible;
-  font-variant-numeric: tabular-nums;
-}
-
-.vp-doc .book-table :is(th, td) {
-  min-width: 0;
-  padding: 7px 10px;
-  font-size: 0.94em;
-  line-height: 1.55;
-  vertical-align: middle;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-
-.vp-doc .book-table th {
-  text-align: center;
-  word-break: keep-all;
-}
-
-.vp-doc .book-table--comparison > table {
-  width: 100%;
-  table-layout: fixed;
-}
-
-.vp-doc :is(.book-table, table) :is(th, td):empty::after {
-  content: "\00a0";
-  display: inline-block;
-  min-width: 2em;
-}
-
-.vp-doc .book-table--grid > table {
-  table-layout: fixed;
-}
-
-.vp-doc .book-table--grid :is(th, td) {
-  width: 3em;
-  min-width: 3em;
-  text-align: center;
-}
-
-.vp-doc .book-table :is(th, td) code {
-  white-space: nowrap;
-}
-
-.home-book-note {
-  max-width: 1152px;
-  margin: 0 auto;
-  padding: 0 24px 48px;
-}
-
-.vp-doc .figure-caption {
-  text-align: center;
-  font-size: 0.9em;
-  line-height: 1.64;
-  color: var(--vp-c-text-2);
-  margin-top: -0.35rem;
-  margin-bottom: 1.35rem;
+.vp-doc .book-anchor a[id] { position: absolute; inset: 0 auto auto 0 }
+.vp-doc .reading-text :where(p,li) {
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: .012em;
   text-wrap: pretty;
 }
-
-.vp-doc small {
+.vp-doc .reading-text p { margin: .95em 0 }
+.vp-doc .reading-text p + p { margin-block-start: .85em }
+.vp-doc .reading-text p.book-number {
+  text-align: right;
+  font: 1.16em/1.3 KaTeX_Main, "Times New Roman", serif;
+  margin: .24em .2em .92em 0;
+  break-before: avoid;
+}
+.vp-doc .reading-text p.book-number-math { font-size: 1em }
+.vp-doc .reading-text p.book-code-label { margin-bottom: .3em; break-after: avoid }
+.vp-doc .reading-text .book-code-label + div[class*="language-"] { margin-top: .4em }
+.vp-doc .reading-text :is(p,li) > a.book-ref { white-space: nowrap }
+.vp-doc .reading-text :is(.book-table, .book-figure, div[class*="language-"], .custom-block, blockquote):has(+ .book-number) {
+  margin-bottom: 0;
+}
+.vp-doc .reading-text :is(ul, ol) { margin: .9em 0; padding-left: 1.55em }
+.vp-doc .reading-text li + li { margin-top: .38em }
+.vp-doc .reading-text li > :is(ul,ol,p) { margin: .4em 0 }
+.vp-doc .reading-text :is(h1,h2,h3,h4) {
+  text-wrap: pretty;
+  line-height: 1.45;
+  letter-spacing: .005em;
+  font-family: var(--vp-font-family-base);
+}
+.vp-doc .reading-text h1 {
+  margin: 0 0 .6em;
+  font-size: clamp(1.56em, 2.4vw, 1.92em);
+  font-weight: 680;
+  line-height: 1.4;
+}
+.vp-doc .reading-text h2 {
+  font-size: 1.34em;
+  margin: 1.85em 0 .72em;
+  padding-top: .9em;
+  border-color: var(--book-hairline);
+}
+.vp-doc .reading-text h3 { font-size: 1.15em; margin: 1.65em 0 .65em }
+.vp-doc .reading-text h4 { font-size: 1.02em; margin: 1.32em 0 .55em }
+.vp-doc .reading-text h1 + h2 { margin-top: 1.05em }
+.vp-doc .reading-text p.book-subpart {
+  --part-indent: 2.35em;
+  position: relative;
+  padding-inline-start: var(--part-indent);
+  margin-block: .74em;
+}
+.vp-doc .reading-text p.book-subpart.long-marker { --part-indent: 3.1em }
+.vp-doc .reading-text p.book-subpart.pair-marker { --part-indent: 3.45em }
+.vp-doc .reading-text p.book-subpart.multi-marker { --part-indent: 5.85em }
+.vp-doc .reading-text .part-label {
+  position: absolute;
+  inset-inline-start: 0;
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: normal;
+  font-family: var(--vp-font-family-base);
+}
+.vp-doc .reading-text :is(h2,h3,h4) + p { margin-top: .45em }
+.vp-doc .reading-text .header-anchor { line-height: inherit }
+.vp-doc .reading-text a:not(.header-anchor) {
+  text-underline-offset: .21em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 37%, transparent);
+}
+.vp-doc .reading-text a:not(.header-anchor):hover { text-decoration-color: currentColor }
+.vp-doc .reading-text sup.footnote-ref { margin-inline: .1em; font-variant-numeric: tabular-nums }
+.vp-doc .reading-text .footnotes {
+  font-size: .9em;
   color: var(--vp-c-text-2);
+  line-height: 1.75;
+}
+.vp-doc .reading-text .footnote-item:target,
+.vp-doc .reading-text .footnote-ref > :target {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-text-1);
+}
+.vp-doc .reading-text small { color: var(--vp-c-text-2) }
+.vp-doc .reading-text blockquote {
+  margin: 1.25em 0;
+  padding: .1em 0 .1em 1.05em;
+  border-color: var(--vp-c-divider);
+}
+.vp-doc .reading-text blockquote p { margin: .5em 0; font-size: inherit; color: inherit }
+.vp-doc .reading-text :not(pre) > code {
+  font-size: .92em;
+  margin-inline: .06em;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  padding: .13em .32em;
+}
+.vp-doc .reading-text div[class*="language-"] { margin: 1.2em 0; border-radius: 8px }
+.vp-doc .reading-text div[class*="language-"] :is(pre,code) {
+  font-size: var(--taocp-body-size);
+  line-height: 1.66;
+  letter-spacing: normal;
+  font-variant-ligatures: none;
+  tab-size: 4;
+}
+.vp-doc .reading-text div[class*="language-"] .line-numbers-wrapper {
+  font-size: var(--taocp-body-size);
+  line-height: 1.66;
+  font-variant-numeric: tabular-nums;
+}
+.vp-doc .reading-text pre {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.vp-doc .reading-text .book-verse {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5em;
+  margin: 1.35em auto;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.14em;
+  line-height: 1.55;
+  text-wrap: balance;
+  text-align: center;
+}
+.vp-doc .reading-text .book-verse::before,
+.vp-doc .reading-text .book-verse .book-number { flex: 1; margin: 0; font-size: 1em; white-space: nowrap }
+.vp-doc .reading-text .book-verse:has(.book-number)::before { content: "" }
+.vp-doc .reading-text .book-verse > :first-child {
+  max-width: 100%;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+.vp-doc .book-verse dl { display: grid; grid-template-columns: max-content 1fr; gap: .36em 1em }
+.vp-doc .book-verse dt { text-align: right; font-weight: inherit; font-variant-numeric: tabular-nums }
+.vp-doc .book-verse dd { margin: 0; text-align: left }
+@media (max-width: 640px) {
+  .vp-doc .reading-text .book-verse:has(.book-number)::before { content: none }
+  .vp-doc .reading-text .book-verse .book-number { flex-basis: 100% }
+}
+.vp-doc .reading-text .book-wrap-text pre, .vp-doc .reading-text .book-wrap-text pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 0;
 }
 
-.vp-doc h2 { border-top-color: var(--book-hairline); }
-.vp-doc :is(h1, h2, h3, h4) { text-wrap: pretty; }
-.vp-doc a:not(.header-anchor) { text-underline-offset: .2em; text-decoration-thickness: 1px; }
-
-.VPDocAsideOutline .outline-link {
-  white-space: normal !important;
-  line-height: 1.45 !important;
-  padding-block: 4px !important;
+/* Ordered data in section 7.1.4. Keep each item with its digits, and
+   each vertical insertion marker with its measured size. */
+.vp-doc .reading-text .book-strip {
+  container-type: inline-size;
+  margin-block: 1.1em;
+  text-align: center;
+  line-height: 1.68;
+  font-family: var(--vp-font-family-mono);
+  font-size: .9em;
+  font-variant-numeric: tabular-nums;
+  color: var(--vp-c-text-1);
+  overflow-wrap: normal;
 }
-.VPSidebarItem .text { text-wrap: pretty; }
+.vp-doc .reading-text code.book-states {
+  display: block;
+  background: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: 1em;
+  white-space: normal;
+  word-spacing: .13em;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.vp-doc .book-strip .strip-tag {
+  font: 1.17em/1.45 KaTeX_Main, "Times New Roman", serif;
+  display: block;
+  text-align: right;
+}
+.vp-doc .book-order, .vp-doc .book-permutations, .vp-doc .book-slots {
+  display: grid;
+  margin-inline: auto;
+  row-gap: .2em;
+}
+.vp-doc .book-order { grid-template-columns: repeat(20, 1fr); max-width: 45em }
+.vp-doc .book-permutations { grid-template-columns: repeat(8, 1fr); max-width: 37em }
+.vp-doc .book-slots { grid-template-columns: repeat(21, 1fr); row-gap: .65em }
+.vp-doc .book-slots dt {
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg-soft);
+  font-size: .95em;
+}
+.vp-doc .book-slots dd { margin: 0 }
+@container (max-width: 46em) {
+  .vp-doc .book-slots { grid-template-columns: repeat(7, 1fr); max-width: 28em }
+}
+@container (max-width: 40em) {
+  .vp-doc .book-order { grid-template-columns: repeat(10, 1fr); max-width: 28em }
+}
+@container (max-width: 32em) {
+  .vp-doc .book-permutations { grid-template-columns: repeat(4, 1fr); max-width: 24em }
+}
+@container (max-width: 18.5em) {
+  .vp-doc .book-order { grid-template-columns: repeat(5, 1fr); max-width: 15em }
+  .vp-doc .book-slots { grid-template-columns: repeat(3, 1fr); max-width: 15em }
+  .vp-doc .book-permutations { grid-template-columns: repeat(2, 1fr) }
+}
 
-@media (min-width: 640px) {
-  .home-book-note {
-    padding-inline: 48px;
+/* TAOCP 4A, answers 7.1.4-152 and 7.2.1.2-69. Keep consecutive
+   permutations aligned so each arrow belongs to one pair of columns. */
+.vp-doc .book-table table[data-permutation-order] td {
+  font-family: var(--vp-font-family-mono);
+  font-size: var(--taocp-body-size);
+  padding: .18em .55em;
+  text-align: right;
+  border: 0;
+}
+.vp-doc .book-table table[data-permutation-cycle] :is(td, th) {
+  position: static;
+  padding: .06em 0;
+  font: max(.9375rem, calc(var(--taocp-body-size) * .93))/1.5 var(--vp-font-family-mono);
+  white-space: nowrap;
+  text-align: center;
+  border: 0;
+  box-shadow: none;
+}
+.vp-doc .book-table table[data-permutation-cycle] th {
+  padding-bottom: .5em;
+}
+.vp-doc .book-table table[data-permutation-cycle] :is(td, th):nth-child(even) {
+  min-width: 1.08em;
+}
+.vp-doc [data-permutation-cycle] .cycle-pair {
+  display: inline-block;
+  position: relative;
+}
+.vp-doc [data-permutation-cycle] .cycle-pair > span {
+  position: absolute;
+  inset: .34em 0 auto;
+  font: 1.27em/1 "Cambria Math", serif;
+}
+@media (max-width: 600px) {
+  .vp-doc .book-table table[data-permutation-order] td {
+    padding-inline: .26em;
   }
 }
 
-/* Prevent VitePress's "Chinese Quotes" @font-face from rendering full-width CJK apostrophes/quotes in English prose */
-:is(html, .bilingual-peer-pane):lang(en) {
-  --vp-font-family-base: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --reader-face: var(--vp-font-family-base);
-  font-family: var(--vp-font-family-base);
+/* Keep the intrinsic width as a fallback. Standalone plates can flex with the column. */
+.vp-doc .reading-text img {
+  max-width: 100%;
+  max-height: none;
+  width: revert-layer;
+  height: auto;
+}
+.vp-doc .reading-text img[data-plate] {
+  display: block;
+  margin: 1.45em auto;
+  cursor: zoom-in;
+  border-radius: 0;
+  outline-offset: 4px;
+}
+.vp-doc .reading-text a[href] img { cursor: pointer }
+html.dark .vp-doc .reading-text img.taocp-diagram-raster:not(.taocp-photo):not([src$=".svg"]) {
+  filter: invert(.89) hue-rotate(180deg);
+  mix-blend-mode: lighten;
+}
+.vp-doc .reading-text img.taocp-photo { border-radius: 4px }
+.vp-doc .reading-text img.inline-glyph {
+  display: inline-block;
+  width: auto;
+  height: 1.2em;
+  margin: 0 .1em;
+  vertical-align: -.18em;
+}
+.vp-doc .reading-text img.tree-glyph {
+  display: inline-block;
+  width: auto;
+  max-width: none;
+  flex-shrink: 0;
+  height: 2.75rem;
+  margin: .12em auto;
+  vertical-align: middle;
+}
+.vp-doc .reading-text img.inline-diagram {
+  display: inline-block;
+  margin: .25em auto;
+  vertical-align: middle;
+}
+.vp-doc .reading-text img[data-plate][style*="vertical-align:middle"] {
+  display: inline-block;
+  margin: .05em .15em;
+  vertical-align: middle;
+}
+/* Diagrams in table cells keep the table’s sizing. Small symbols in prose scale with the type. */
+.vp-doc .reading-text p:not(.book-figure) > img.inline-diagram {
+  width: auto;
+  object-fit: contain;
+  height: 2.15em;
+  margin: 0 .12em;
+  vertical-align: middle;
+}
+.vp-doc .reading-text p > img.inline-diagram:is(
+  [src$="/heap-two-triangles.svg"], [src*="ans-5-2-1-12-turn-"], [src*="/order-5-3-1-"],
+  [src*="-donnolo-"], [src*="-ans4-hebrew-"], [src*="-ans9-historical-"],
+  [src*="-ans11-case-glyph"]
+) {
+  height: 1.42em;
+}
+.vp-doc .reading-text p > img.inline-diagram:is(
+  [src*="-ans108-"], [src*="-board.svg"], [src*="-pistol-"],
+  [src*="-ans2-base-"], [src*="-ans5-musical-"]
+) {
+  height: 2.85em;
+}
+.vp-doc .reading-text p > img.inline-diagram[src*="7-2-1-4-urns-"] {
+  height: 4.4em;
+}
+.vp-doc .reading-text p:not(.book-figure) > img[data-plate][src*="-exercise63-remy-"] {
+  width: 4.8em;
+}
+.vp-doc .reading-text li > img[data-plate][src*="/index-spelling-"] {
+  height: 1.36em;
+  width: auto;
 }
 
+.vp-doc .reading-text img.tree-glyph[src*="/ex-6-3-36-"] {
+  height: 3.5rem;
+}
+.vp-doc .reading-text p:not(.book-figure) > img[data-plate]:not(:only-child),
+.vp-doc .reading-text :is(td, th) img[data-plate] {
+  display: inline-block;
+  vertical-align: middle;
+  margin: .15em 0;
+}
+.vp-doc .reading-text :is(p.book-figure, figure) {
+  margin: 1.45em auto;
+  max-width: 100%;
+  break-inside: avoid;
+  text-align: center;
+}
+.vp-doc .reading-text :is(p.book-figure, figure) > img { margin: 0 auto }
+.vp-doc .reading-text :is(p.book-figure--row, p.book-figure--labeled) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .75em 1.15em;
+}
+.vp-doc .reading-text :is(p.book-figure--row, p.book-figure--labeled) > img {
+  margin: 0;
+  min-width: 0;
+}
+.vp-doc .reading-text :is(.figure-caption,figcaption) {
+  text-align: center;
+  max-width: 100%;
+  font-size: .92em;
+  line-height: 1.68;
+  color: var(--vp-c-text-2);
+  text-wrap: pretty;
+  margin: .7em auto 1.65em;
+}
+.vp-doc .reading-text :is(.figure-caption,figcaption) p { margin: .26em 0; text-wrap: balance }
+.vp-doc .reading-text .figure-caption--before { margin-block: 1.45em .4em; break-after: avoid }
+.vp-doc .reading-text .figure-caption--before + :is(p,div,img[data-plate]) { margin-top: .4em }
+.vp-doc .reading-text :is(.book-figure,figure,img[data-plate]):has(+ .figure-caption) { margin-bottom: 0 }
+.vp-doc .reading-text .figure-caption strong { color: var(--vp-c-text-1) }
+
+/* Algorithms use the book's step labels. Theorems use a quieter left rule. */
+.vp-doc .reading-text .custom-block {
+  margin: 1.55em 0;
+  padding: 1em 1.22em;
+  border-radius: 7px;
+  font-size: inherit;
+  line-height: 1.84;
+}
+.vp-doc .reading-text .custom-block:is(.book-algorithm,.book-theorem,.book-note) {
+  color: var(--vp-c-text-1);
+  border: 1px solid var(--book-hairline);
+  background: var(--book-pane);
+  border-inline-start: 3px solid color-mix(in srgb, var(--book-accent) 70%, transparent);
+}
+.vp-doc .reading-text .custom-block.book-theorem {
+  border-inline-start-color: var(--vp-c-tip-1);
+  border-block-color: transparent;
+  border-inline-end-color: transparent;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--vp-c-tip-1) 4%, var(--vp-c-bg));
+}
+.vp-doc .reading-text .custom-block p { margin: .62em 0 }
+.vp-doc .reading-text .custom-block .custom-block-title {
+  margin-bottom: .55em;
+  font-size: 1.04em;
+  font-family: var(--vp-font-family-base);
+  letter-spacing: .012em;
+}
+.vp-doc .reading-text .book-algorithm .custom-block-title {
+  color: var(--book-accent);
+  font-weight: 650;
+}
+.vp-doc .reading-text .custom-block > :first-child { margin-top: 0 }
+.vp-doc .reading-text .custom-block > :last-child { margin-bottom: 0 }
+.vp-doc .reading-text ul:has(> .algorithm-step) { padding-left: 0 }
+.vp-doc .reading-text .algorithm-step {
+  list-style: none;
+  padding-inline-start: 2.65em;
+  position: relative;
+  margin: .64em 0;
+}
+.vp-doc .reading-text .algorithm-step:last-child { margin-bottom: 0 }
+.vp-doc .reading-text .algorithm-step .step-id {
+  position: absolute;
+  left: 0;
+  line-height: inherit;
+  color: var(--book-accent);
+  font-variant-numeric: tabular-nums;
+}
+.vp-doc .reading-text .custom-block strong { font-weight: 630 }
+
+/* Questions and answers read like neighboring entries in a book. */
+.vp-doc .reading-text h3:has(:is(.taocp-rating,.taocp-ans-link)) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .45em;
+  font-size: 1.045em;
+  margin: 1.68em 0 .48em;
+  border-top: 1px solid var(--book-hairline);
+  padding-top: 1.05em;
+  font-variant-numeric: tabular-nums;
+}
+.vp-doc .reading-text .taocp-ans-link {
+  margin-inline-start: auto;
+  font-weight: 500;
+  font-size: .81em;
+}
+.vp-doc .reading-text .taocp-ans-link a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .33em;
+  padding: .18em .58em;
+  border-radius: 5px;
+  background: var(--vp-c-brand-soft);
+}
+.vp-doc .reading-text .taocp-ans-link a:hover { text-decoration: underline }
+.vp-doc .reading-text:not([data-reading*="/answers/"]) .taocp-ans-link a::after { content: '→' }
+.vp-doc .reading-text[data-reading*="/answers/"] .taocp-ans-link a::before { content: '←' }
+.vp-doc .reading-text .taocp-rec { color: var(--book-accent); cursor: help; font-variant-emoji: text }
+.vp-doc .reading-text .taocp-rating {
+  font-family: var(--vp-font-family-mono);
+  font-size: .77em;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.35;
+  padding: .06em .36em;
+  border-radius: 4px;
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-2);
+  border: 1px solid var(--vp-c-divider);
+  cursor: help;
+}
+
+@media (max-width: 600px) {
+  .vp-doc .reading-text .custom-block { padding: .8em .76em }
+  .vp-doc .reading-text .algorithm-step { padding-inline-start: 2.12em }
+  .vp-doc .reading-text h2 { font-size: 1.25em; margin-top: 1.58em }
+  .vp-doc .reading-text h3 { font-size: 1.1em }
+  .vp-doc .reading-text :is(p.book-figure, figure) { margin-block: 1.2em }
+  .vp-doc .reading-text .header-anchor { margin-left: -.84em }
+}
+
+.vp-doc .reading-text .algorithm-step.step-long { padding-inline-start: 3.15em }
+
 @media print {
-  .tk-right-bottom-button,
-  .bilingual-switcher { display: none !important; }
-  .vp-doc :is(.katex-display, .katex[data-book-viewer]) { overflow: visible !important; }
-  .vp-doc .katex-block { break-inside: avoid; }
+  .VPNav, .VPSidebar, .VPLocalNav, .VPDoc .aside, .VPDocFooter, .taocp-ans-link { display: none !important }
+  .Layout .VPContent, .Layout .VPDoc, .Layout .VPDoc > .container > .content { padding: 0 !important }
+  .vp-doc .reading-text { color: #111; font-size: 11pt; line-height: 1.68 }
+  .vp-doc .reading-text :is(h1,h2,h3,h4) { break-after: avoid }
+  .vp-doc .reading-text :is(p.book-figure,img[data-plate]) { break-after: avoid }
+  .vp-doc .reading-text p { orphans: 2; widows: 2 }
+}
+
+
+/* Modern ISA instruction header & subtle example/note callouts */
+.vp-doc .taocp-isa-op {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 22px 0 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--vp-c-divider);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.vp-doc .taocp-isa-op > p {
+  margin: 0;
+  display: contents;
+}
+
+.vp-doc .taocp-isa-name {
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc .taocp-isa-meta {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.88rem;
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-default-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 4px;
+  padding: 1px 8px;
+  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vp-doc .taocp-example {
+  margin: 12px 0 16px;
+  padding: 8px 14px;
+  border-left: 3px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  border-radius: 0 6px 6px 0;
+}
+
+.vp-doc .taocp-example > :first-child {
+  margin-top: 0;
+}
+
+.vp-doc .taocp-example > :last-child {
+  margin-bottom: 0;
+}
+
+.vp-doc .taocp-seq {
+  font-family: "KaTeX_Math", "KaTeX_Main", "Times New Roman", serif;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.vp-doc .taocp-tagged {
+  opacity: 0.62;
+}
+
+.vp-doc .taocp-cursor {
+  color: var(--vp-c-brand-1);
+  font-style: normal;
+  font-weight: 700;
+  margin: 0 1px;
 }

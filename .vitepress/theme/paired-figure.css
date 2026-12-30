@@ -1,0 +1,11 @@
+/* A single plate uses the reader’s standard figure and caption metrics. */
+.vp-doc .reading-text .paired-figure > .paired-target {
+  display: block;
+  height: 0;
+}
+.vp-doc .reading-text .paired-figure > figcaption { margin-bottom: 0 }
+.vp-doc .reading-text .paired-figure > figcaption > [lang="en"] { hyphens: auto }
+html[data-book-language="zh"] .reading-text .paired-figure > figcaption > [lang="en"],
+html[data-book-language="en"] .reading-text .paired-figure > figcaption > [lang="zh-CN"] {
+  display: none;
+}

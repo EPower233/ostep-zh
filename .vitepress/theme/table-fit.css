@@ -1,0 +1,49 @@
+/* Only an overflowing table can enter this mode. Keep each type scale and
+   do not break a value or a code identifier at an arbitrary character. */
+@media screen {
+  .vp-doc .book-row .book-table[data-table-fit]:not(.book-table--dense, .book-table--compact) > table > :is(thead,tbody,tfoot) > tr > :is(td,th) {
+    padding-inline: .2em;
+  }
+  .vp-doc .book-row .book-table[data-table-fit].book-table--ruled > table > :is(thead,tbody,tfoot) > tr > :is(td,th) {
+    padding-inline: .16em;
+    &:first-child { padding-inline-start: .04em }
+    &:last-child { padding-inline-end: .04em }
+  }
+  .vp-doc .book-row .book-table[data-table-fit]:lang(en) :is(td,th):not(.table-number):not(:has(code, .katex)) {
+    hyphens: auto;
+    hyphenate-limit-chars: 9 4 4;
+  }
+  .vp-doc .book-row .book-table[data-table-fit="groups"] > table {
+    width: 100%;
+    margin-block: .85em;
+  }
+  .vp-doc .book-row .book-table[data-table-fit="groups"] > table:first-of-type { margin-block-start: 0 }
+  .vp-doc .book-row .book-table[data-table-fit="groups"] > table:last-child { margin-block-end: 0 }
+  /* A fraction needs room below its baseline as well as above the rule. */
+  .vp-doc .book-row .book-table[data-table-fit] :is(th,td):has(.mfrac) {
+    padding-block: .55em;
+  }
+  /* Keep the repeated argument columns aligned between truth-table panels. */
+  .vp-doc .book-row .book-table[data-logic-inputs] :is(th,td) {
+    text-align: center;
+  }
+  .vp-doc .book-row .book-table[data-logic-inputs] tr > :first-child,
+  .vp-doc .book-row .book-table:is([data-logic-inputs="2"],[data-logic-inputs="3"]) tr > :nth-child(2),
+  .vp-doc .book-row .book-table[data-logic-inputs="3"] tr > :nth-child(3) {
+    width: 1.95em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media screen {
+  .vp-doc .book-row .book-table[data-numeric-groups] tr > :not(:first-child, [align], [style]) {
+    text-align: right;
+  }
+  .vp-doc .book-row .book-table[data-panel-stride="2"] tr > :nth-child(2n+3),
+  .vp-doc .book-row .book-table[data-panel-stride="3"] tr > :nth-child(3n+4) {
+    box-shadow: inset 1px 0 var(--vp-c-divider);
+  }
+  .vp-doc .book-row .book-table[data-panel-stride="2"] tr > :not([align], [style]) {
+    text-align: center;
+  }
+}

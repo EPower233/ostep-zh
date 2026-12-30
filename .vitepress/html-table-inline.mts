@@ -27,15 +27,18 @@ export default function htmlTableInline(md: Markdown) {
         if (/<(?:tbody|thead|tfoot)\b/i.test(table)) return table
         return table.replace(/(?:<tr\b[^>]*>[\s\S]*?<\/tr>\s*)+/gi, '<tbody>$&</tbody>')
       })
-      if (!token.content.includes('$') && !token.content.includes('`')) continue
+      const hasInlineMd = (s: string) =>
+        s.includes('$') || s.includes('`') || s.includes('**') || s.includes('](')
+      if (!hasInlineMd(token.content)) continue
       token.content = token.content.replace(
         /(<(?:td|th)\b[^>]*>)([\s\S]*?)(<\/(?:td|th)>)/gi,
         (_m, open: string, inner: string, close: string) => {
-          if (!inner.includes('$') && !inner.includes('`')) {
+          if (!hasInlineMd(inner) || /<(?:table|tr|td|th|div)\b/i.test(inner)) {
             return `${open}${inner}${close}`
           }
           const normalized = inner.replace(/\s+/g, ' ').trim()
-          return `${open}${md.renderInline(normalized, { bookSearch: state.env.bookSearch })}${close}`
+          // Keep the enclosing document's collected footnotes out of this cell.
+          return `${open}${md.renderInline(normalized, { ...state.env, footnotes: undefined })}${close}`
         },
       )
     }

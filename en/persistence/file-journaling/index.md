@@ -338,7 +338,7 @@ We have introduced the problem of crash consistency, and discussed various appro
 
 This section introduces `fsck.py`, a simple simulator you can use to better understand how file system corruptions can be detected (and potentially repaired). Please see the associated README for details on how to run the simulator.
 
-**Questions**
+### Questions
 
 1. First, run `fsck.py` `-D`; this flag turns off any corruption, and thus you can use it to generate a random file system, and see if you can determine which files and directories are in there. So, go ahead and do that! Use the `-p` flag to see if you were right. Try this for a few different randomly-generated file systems by setting the seed (`-s`) to different values, like 1, 2, and 3.
 
