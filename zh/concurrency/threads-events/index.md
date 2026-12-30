@@ -67,23 +67,23 @@ int select(int nfds,
 #include <unistd.h>
 
 int main(void) {
-  // open and set up a bunch of sockets (not shown)
-  // main loop
+  // 打开并配置一组套接字（代码略）
+  // 主循环
   while (1) {
-    // initialize the fd_set to all zero
+    // 将 fd_set 的所有位清零
     fd_set readFDs;
     FD_ZERO(&readFDs);
 
-    // now set the bits for the descriptors
-    // this server is interested in
-    // (for simplicity, all of them from min to max)
+    // 对服务器要监视的每个描述符，
+    // 将其对应的位设为 1
+    // （为简便起见，监视范围为 [minFD, maxFD)）
     int fd;
     for (fd = minFD; fd < maxFD; fd++) FD_SET(fd, &readFDs);
 
-    // do the select
+    // 调用 select
     int rc = select(maxFD + 1, &readFDs, NULL, NULL, NULL);
 
-    // check which actually have data using FD_ISSET()
+    // 用 FD_ISSET() 检查哪些描述符确实有数据可读
     int fd;
     for (fd = minFD; fd < maxFD; fd++)
       if (FD_ISSET(fd, &readFDs)) processFD(fd);
@@ -122,10 +122,10 @@ int main(void) {
 
 ````c:no-line-numbers
 struct aiocb {
-  int            aio_fildes; /* File descriptor */
-  off_t          aio_offset; /* File offset */
-  volatile void* aio_buf;    /* Location of buffer */
-  size_t         aio_nbytes; /* Length of transfer */
+  int            aio_fildes; /* 文件描述符 */
+  off_t          aio_offset; /* 文件偏移量 */
+  volatile void* aio_buf;    /* 缓冲区地址 */
+  size_t         aio_nbytes; /* 传输字节数 */
 };
 ````
 
@@ -166,7 +166,7 @@ int aio_error(const struct aiocb* aiocbp);
 >
 > int main(int argc, char* argv[]) {
 >   signal(SIGHUP, handle);
->   while (1);  // doin' nothin' except catchin' some sigs
+>   while (1);  // 只等待信号，不做其他事
 >   return 0;
 > }
 > ````

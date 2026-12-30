@@ -38,9 +38,9 @@ void func() {
 The compiler turns this line of code into assembly, which might look something like this (in x86 assembly). Use `objdump` on Linux or `otool` on a Mac to disassemble it:
 
 ````asm:no-line-numbers
-128:  movl  0x0(%ebx), %eax  ;load 0+ebx into eax
-132:  addl  $0x03, %eax      ;add 3 to eax register
-135:  movl  %eax, 0x0(%ebx)  ;store eax back to mem
+128:  movl  0x0(%ebx), %eax  ; load 0+ebx into eax
+132:  addl  $0x03, %eax      ; add 3 to eax register
+135:  movl  %eax, 0x0(%ebx)  ; store eax back to mem
 ````
 
 This code snippet is relatively straightforward; it presumes that the address of `x` has been placed in the register `ebx`, and then loads the value at that address into the general-purpose register `eax` using the `movl` instruction (for “longword” move). The next instruction adds 3 to `eax`, and the final instruction stores the value in `eax` back into memory at that same location.

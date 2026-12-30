@@ -126,3 +126,20 @@ html[data-book-language="bi"] .vp-doc .reading-text .book-twin.book-span > [lang
   html[lang="en"] .Layout .VPLocalNav .container :is(.book-type-toggle,.book-mark-toggle) { width:32px }
 }
 html[lang="en"] .VPNavBarTitle .title { min-width:0 }
+
+/* Keep a single anchor for a passage with aligned notes above and below
+   a shared example. Never put a one-sided note in the opposite column. */
+html[data-book-language="bi"] .vp-doc .reading-text .book-interleaved {
+  row-gap: .76em;
+}
+html[data-book-language="bi"] .reading-text .book-interleaved > .book-both {
+  min-width:0; width:100%; margin-block:0; align-self:start;
+}
+html[data-book-language="bi"] .reading-text .book-interleaved > .book-both > .book-listing {
+  margin-block:.25em;
+}
+html[data-book-language="bi"] .reading-text .book-interleaved > [lang]:not(:has(+ [lang])):not([lang] + [lang]) {
+  grid-column:1/-1;
+}
+.vp-doc .reading-text .book-both:has(> .book-interleaved) {width:100%}
+.vp-doc .reading-text .book-interleaved > [lang] {min-width:0}

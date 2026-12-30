@@ -22,12 +22,12 @@
 int main(int argc, char* argv[]) {
   printf("hello world (pid:%d)\n", (int)getpid());
   int rc = fork();
-  if (rc < 0) {  // fork failed; exit
+  if (rc < 0) {  // fork 失败，退出
     fprintf(stderr, "fork failed\n");
     exit(1);
-  } else if (rc == 0) {  // child (new process)
+  } else if (rc == 0) {  // 子进程（新创建的进程）
     printf("hello, I am child (pid:%d)\n", (int)getpid());
-  } else {  // parent goes down this path (main)
+  } else {  // 父进程走这个分支（main）
     printf("hello, I am parent of %d (pid:%d)\n", rc, (int)getpid());
   }
   return 0;
@@ -77,12 +77,12 @@ CPU 调度程序（scheduler）决定了某个时刻哪个进程被执行，我�
 int main(int argc, char* argv[]) {
   printf("hello world (pid:%d)\n", (int)getpid());
   int rc = fork();
-  if (rc < 0) {  // fork failed; exit
+  if (rc < 0) {  // fork 失败，退出
     fprintf(stderr, "fork failed\n");
     exit(1);
-  } else if (rc == 0) {  // child (new process)
+  } else if (rc == 0) {  // 子进程（新创建的进程）
     printf("hello, I am child (pid:%d)\n", (int)getpid());
-  } else {  // parent goes down this path (main)
+  } else {  // 父进程走这个分支（main）
     int wc = wait(NULL);
     printf("hello, I am parent of %d (wc:%d) (pid:%d)\n",
            rc,
@@ -123,18 +123,18 @@ prompt>
 int main(int argc, char* argv[]) {
   printf("hello world (pid:%d)\n", (int)getpid());
   int rc = fork();
-  if (rc < 0) {  // fork failed; exit
+  if (rc < 0) {  // fork 失败，退出
     fprintf(stderr, "fork failed\n");
     exit(1);
-  } else if (rc == 0) {  // child (new process)
+  } else if (rc == 0) {  // 子进程（新创建的进程）
     printf("hello, I am child (pid:%d)\n", (int)getpid());
     char* myargs[3];
-    myargs[0] = strdup("wc");    // program: "wc" (word count)
-    myargs[1] = strdup("p3.c");  // argument: file to count
-    myargs[2] = NULL;            // marks end of array
-    execvp(myargs[0], myargs);   // runs word count
+    myargs[0] = strdup("wc");    // 要运行的程序是 wc（统计字数）
+    myargs[1] = strdup("p3.c");  // 参数为待统计的文件名
+    myargs[2] = NULL;            // 标记参数数组的末尾
+    execvp(myargs[0], myargs);   // 运行 wc 进行统计
     printf("this shouldn't print out");
-  } else {  // parent goes down this path (main)
+  } else {  // 父进程走这个分支（main）
     int wc = wait(NULL);
     printf("hello, I am parent of %d (wc:%d) (pid:%d)\n",
            rc,
@@ -199,20 +199,20 @@ prompt>
 
 int main(int argc, char* argv[]) {
   int rc = fork();
-  if (rc < 0) {  // fork failed; exit
+  if (rc < 0) {  // fork 失败，退出
     fprintf(stderr, "fork failed\n");
     exit(1);
-  } else if (rc == 0) {  // child: redirect standard output to a file
+  } else if (rc == 0) {  // 子进程将标准输出重定向到文件
     close(STDOUT_FILENO);
     open("./p4.output", O_CREAT | O_WRONLY | O_TRUNC, S_IRWXU);
 
-    // now exec "wc"...
+    // 接下来执行 wc……
     char* myargs[3];
-    myargs[0] = strdup("wc");    // program: "wc" (word count)
-    myargs[1] = strdup("p4.c");  // argument: file to count
-    myargs[2] = NULL;            // marks end of array
-    execvp(myargs[0], myargs);   // runs word count
-  } else {                       // parent goes down this path (main)
+    myargs[0] = strdup("wc");    // 要运行的程序是 wc（统计字数）
+    myargs[1] = strdup("p4.c");  // 参数为待统计的文件名
+    myargs[2] = NULL;            // 标记参数数组的末尾
+    execvp(myargs[0], myargs);   // 运行 wc 进行统计
+  } else {                       // 父进程走这个分支（main）
     int wc = wait(NULL);
   }
   return 0;

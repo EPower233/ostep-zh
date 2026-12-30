@@ -193,22 +193,22 @@ PTEAddr = (PDE.PFN << SHIFT) + (PTIndex * sizeof(PTE))
 ````c:line-numbers=1
 VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 (Success, TlbEntry) = TLB_Lookup(VPN)
-if (Success == True)    // TLB Hit
+if (Success == True)    // TLB 命中
   if (CanAccess(TlbEntry.ProtectBits) == True)
     Offset   = VirtualAddress & OFFSET_MASK
     PhysAddr = (TlbEntry.PFN << SHIFT) | Offset
     Register = AccessMemory(PhysAddr)
   else
     RaiseException(PROTECTION_FAULT)
-else                    // TLB Miss
-  // first, get page directory entry
+else                    // TLB 未命中
+  // 先读取页目录项
   PDIndex = (VPN & PD_MASK) >> PD_SHIFT
   PDEAddr = PDBR + (PDIndex * sizeof(PDE))
   PDE     = AccessMemory(PDEAddr)
   if (PDE.Valid == False)
     RaiseException(SEGMENTATION_FAULT)
   else
-    // PDE is valid: now fetch PTE from page table
+    // 页目录项有效，从页表中读取页表项
     PTIndex = (VPN & PT_MASK) >> PT_SHIFT
     PTEAddr = (PDE.PFN << SHIFT) + (PTIndex * sizeof(PTE))
     PTE     = AccessMemory(PTEAddr)

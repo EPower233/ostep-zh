@@ -224,10 +224,10 @@ Final value   : 2000
 ````console:no-line-numbers
 prompt> ./threads 100000
 Initial value : 0
-Final value   : 143012    // huh??
+Final value   : 143012    // 咦？
 prompt> ./threads 100000
 Initial value : 0
-Final value   : 137298    // what the??
+Final value   : 137298    // 怎么回事？
 ````
 
 在这次运行中，当我们提供 100000 的输入值时，得到的最终值不是 200000，我们得到的是 143012。然后，当我们再次运行该程序时，不仅再次得到了错误的值，还与上次的值不同。事实上，如果你一遍又一遍地使用较高的 `loops` 值运行程序，可能会发现有时甚至可以得到正确的答案！那么为什么会这样？

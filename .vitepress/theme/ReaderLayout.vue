@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRe
 import { onContentUpdated, useData, withBase } from 'vitepress'
 import BookSearch from '../search/BookSearch.vue'
 import LanguageSwitch from './LanguageSwitch.vue'
+import { syncSharedPlates } from './shared-plates'
 import { syncFigureAlt } from './paired-figure'
 import { bindListings } from './listings'
 import { saveLine } from './reflow'
@@ -121,6 +122,7 @@ function refreshHeadings() {
     if (a.getAttribute('aria-label')!==anchorText) a.setAttribute('aria-label',anchorText)
   }
   syncFigureAlt(root,language.value)
+  syncSharedPlates(root,language.value)
   answerPreview.value?.refresh(root)
   visibleQuiz=quiz.value.map(q=>document.getElementById(q[0])).filter((el):el is HTMLElement=>!!el&&!!root?.contains(el))
   headings = Array.from(root?.querySelectorAll<HTMLElement>('h2[id],h3[id]') || []).filter(h=>h.getClientRects().length>0)

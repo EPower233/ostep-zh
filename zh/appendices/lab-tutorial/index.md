@@ -16,20 +16,20 @@
 第一行指定要包含的文件，在本例中为 `stdio.h`，它包含许多常用输入/输出函数的“原型”。我们感兴趣的是 `printf()`。当你使用 `#include` 指令时，就告诉 C 预处理器（`cpp`）查找特定文件（例如，`stdio.h`），并将其直接插入到 `#include` 的代码中。默认情况下，`cpp` 将查看目录 `/usr/include/`，尝试查找该文件。
 
 ````c:no-line-numbers
-/* header files go up here */
-/* note that C comments are enclosed within a slash and a star, and
-   may wrap over lines */
-// two slashes work too (and may be preferred)
+/* 在这里引入头文件 */
+/* 注意，C 的块注释用斜杠和星号组合起来标出首尾，
+   可以跨越多行 */
+// 也可以用双斜杠写注释（你可能更喜欢这种写法）
 #include <stdio.h>
 
-// main returns an integer
+// main 返回一个整数
 int main(int argc, char* argv[]) {
-  /* printf is our output function;
-     by default, writes to standard out */
-  /* printf returns an integer, but we ignore that */
+  /* 我们用 printf 输出内容，
+     默认写到标准输出 */
+  /* printf 返回一个整数，这里忽略它 */
   printf("hello, world\n");
 
-  /* return 0 to indicate all went well */
+  /* 返回 0 表示一切正常 */
   return (0);
 }
 ````
@@ -63,10 +63,10 @@ prompt> ./a.out
 在继续使用 C 语言之前，我们首先指出一些有用的 `gcc` 编译标志。
 
 ````console:no-line-numbers
-prompt> gcc -o hw hw.c  # -o: to specify the executable name
-prompt> gcc -Wall hw.c  # -Wall: gives much better warnings
-prompt> gcc -g hw.c     # -g: to enable debugging with gdb
-prompt> gcc -O hw.c     # -O: to turn on optimization
+prompt> gcc -o hw hw.c  # -o 指定可执行文件名
+prompt> gcc -Wall hw.c  # -Wall 启用更全面的警告
+prompt> gcc -g hw.c     # -g 生成调试信息，供 gdb 使用
+prompt> gcc -O hw.c     # -O 启用优化
 ````
 
 当然，你可以根据需要组合这些标志（例如 `gcc` `-o` `hw` `-g` `-Wall` `hw.c`）。在这些标志中，你应该总是使用 `-Wall`，这会提供很多关于可能出错的额外警告。不要忽视警告！相反，要修复它们，让它们幸福地消失。
@@ -111,7 +111,7 @@ prompt> gcc -o hw hw.c -Wall -lm
 一旦程序开始变得足够大，你可能希望将其拆分为单独的文件，分别编译每个文件，然后将它们链接在一起。例如，假设你有两个文件，`hw.c` 和 `helper.c`，希望单独编译它们，然后将它们链接在一起。
 
 ````console:no-line-numbers
-# we are using -Wall for warnings, -O for optimization
+# 用 -Wall 开启警告，用 -O 启用优化
 prompt> gcc -Wall -O -c hw.c
 prompt> gcc -Wall -O -c helper.c
 prompt> gcc -o hw hw.o helper.o -lm
@@ -175,30 +175,30 @@ prompt> make clean
 现在你可能会想，“好吧，这似乎没问题，但这些 `makefile` 确实很麻烦！”你说得对——如果它们总是这样写的话。幸运的是，有很多快捷方式，让 `make` 使用起来更容易。例如，这个 `makefile` 具有相同的功能，但用起来更好：
 
 ````makefile:no-line-numbers
-# specify all source files here
+# 在这里列出所有源文件
 SRCS = hw.c helper.c
-# specify target here (name of executable)
+# 在这里指定目标（可执行文件名）
 TARG = hw
-# specify compiler, compile flags, and needed libs
+# 指定编译器、编译选项和所需的库
 CC = gcc
 OPTS = -Wall -O
 LIBS = -lm
 
-# this translates .c files in src list to .o's
+# 把源文件列表中各文件名的 .c 后缀换成 .o
 OBJS = $(SRCS:.c=.o)
 
-# all is not really needed, but is used to generate the target
+# all 是可选的，这里用它来构建目标
 all: $(TARG)
 
-# this generates the target executable
+# 生成目标可执行文件
 $(TARG): $(OBJS)
 	$(CC) -o $(TARG) $(OBJS) $(LIBS)
 
-# this is a generic rule for .o files
+# 生成 .o 文件的通用规则
 %.o: %.c
 	$(CC) $(OPTS) -c $< -o $@
 
-# and finally, a clean line
+# 最后是清理生成文件的 clean 规则
 clean:
 	rm -f $(OBJS) $(TARG)
 ````

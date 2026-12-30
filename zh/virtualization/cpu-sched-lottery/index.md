@@ -63,23 +63,23 @@ User B -> 10 (B's currency) to B1 -> 100 (global currency)
 在做出调度决策之前，首先要从彩票总数 400 中选择一个随机数（中奖号码）[^2]。假设选择了 300。然后，遍历链表，用一个简单的计数器帮助我们找到中奖者（见[图 9.1](#fig-9-1)）。
 
 ````c:line-numbers=1
-// counter: used to track if we've found the winner yet
+// counter 用于判断是否已找到中奖者
 int counter = 0;
 
-// winner: use some call to a random number generator to
-//         get a value, between 0 and the total # of tickets
+// winner 由随机数生成器产生，
+//         取值范围从 0 到总票数减 1
 int winner = getrandom(0, totaltickets);
 
-// current: use this to walk through the list of jobs
+// 用 current 遍历作业链表
 node_t* current = head;
 
-// loop until the sum of ticket values is > the winner
+// 循环直到累计票数大于中奖号码
 while (current) {
   counter = counter + current->tickets;
-  if (counter > winner) break;  // found the winner
+  if (counter > winner) break;  // 找到中奖者
   current = current->next;
 }
-// 'current' is the winner: schedule it...
+// current 指向中奖的作业，接下来调度它……
 ````
 
 <p id="fig-9-1" class="figure-caption"><em>图 9.1 彩票调度决策代码</em></p>
@@ -111,10 +111,10 @@ while (current) {
 步长调度也很简单。系统中的每个工作都有自己的步长，这个值与票数值成反比。在上面的例子中，A、B、C 这 3 个工作的票数分别是 100、50 和 250，我们通过用一个大数分别除以他们的票数来获得每个进程的步长。比如用 10000 除以这些票数值，得到了 3 个进程的步长分别为 100、200 和 40。我们称这个值为每个进程的步长（stride）。每次进程运行后，我们会让它的计数器 [称为行程（pass）值] 增加它的步长，记录它的总体进展。之后，调度程序使用进程的步长及行程值来确定调度哪个进程。基本思路很简单：当需要进行调度时，选择目前拥有最小行程值的进程，并且在运行之后将该进程的行程值增加一个步长。下面是 Waldspurger[[W95](#ref-w95)] 给出的伪代码：
 
 ````text:no-line-numbers
-current = remove_min(queue);       // pick client with minimum pass
-schedule(current);                 // use resource for quantum
-current->pass += current->stride;  // compute next pass using stride
-insert(queue, current);            // put back into the queue
+current = remove_min(queue);       // 选出行程值最小的进程
+schedule(current);                 // 让它占用资源一个时间片
+current->pass += current->stride;  // 加上步长，得到下一个行程值
+insert(queue, current);            // 放回队列
 ````
 
 在我们的例子中，3 个进程（A、B、C）的步长值分别为 100、200 和 40，初始行程值都为 0。因此，最初，所有进程都可能被选择执行。假设选择 A（任意的，所有具有同样低的行程值的进程，都可能被选中）。A 执行一个时间片后，更新它的行程值为 100。然后运行 B，并更新其行程值为 200。最后执行 C，C 的行程值变为 40。这时，算法选择最小的行程值，是 C，执行并增加为 80（C 的步长是 40）。然后 C 再次运行（依然行程值最小），行程值增加到 120。现在运行 A，更新它的行程值为 200（现在与 B 相同）。然后 C 再次连续运行两次，行程值也变为 200。此时，所有行程值再次相等，这个过程会无限地重复下去。[表 9.1](#table-9-1) 展示了一段时间内调度程序的行为。

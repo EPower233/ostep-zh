@@ -134,22 +134,22 @@ offset = VirtualAddress& OFFSET_MASK PhysAddr = (PFN << SHIFT) | offset
 总之，我们现在描述了在每个内存引用上发生的情况的初始协议。基本方法如[图 18.6](#fig-18-6)所示。对于每个内存引用（无论是取指令还是显式加载或存储），分页都需要我们执行一个额外的内存引用，以便首先从页表中获取地址转换。
 
 ````c:line-numbers=1
-// Extract the VPN from the virtual address
+// 从虚拟地址提取虚拟页号（VPN）
 VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 
-// Form the address of the page-table entry (PTE)
+// 计算页表项（PTE）的地址
 PTEAddr = PTBR + (VPN * sizeof(PTE))
 
-// Fetch the PTE
+// 读取页表项
 PTE = AccessMemory(PTEAddr)
 
-// Check if process can access the page
+// 检查进程是否有权访问该页
 if (PTE.Valid == False)
   RaiseException(SEGMENTATION_FAULT)
 else if (CanAccess(PTE.ProtectBits) == False)
   RaiseException(PROTECTION_FAULT)
 else
-  // Access is OK: form physical address and fetch it
+  // 允许访问，计算物理地址并读取数据
   offset   = VirtualAddress & OFFSET_MASK
   PhysAddr = (PTE.PFN << PFN_SHIFT) | offset
   Register = AccessMemory(PhysAddr)

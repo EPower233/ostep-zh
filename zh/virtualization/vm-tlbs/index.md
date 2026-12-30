@@ -16,14 +16,14 @@
 ````c:line-numbers=1
 VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 (Success, TlbEntry) = TLB_Lookup(VPN)
-if (Success == True)   // TLB Hit
+if (Success == True)   // TLB 命中
   if (CanAccess(TlbEntry.ProtectBits) == True)
     Offset   = VirtualAddress & OFFSET_MASK
     PhysAddr = (TlbEntry.PFN << SHIFT) | Offset
     Register = AccessMemory(PhysAddr)
   else
     RaiseException(PROTECTION_FAULT)
-else                   // TLB Miss
+else                   // TLB 未命中
   PTEAddr = PTBR + (VPN * sizeof(PTE))
   PTE = AccessMemory(PTEAddr)
   if (PTE.Valid == False)
@@ -94,14 +94,14 @@ for (i = 0; i < 10; i++) { sum += a[i]; }
 ````c:line-numbers=1
 VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 (Success, TlbEntry) = TLB_Lookup(VPN)
-if (Success == True)    // TLB Hit
+if (Success == True)    // TLB 命中
   if (CanAccess(TlbEntry.ProtectBits) == True)
     Offset   = VirtualAddress & OFFSET_MASK
     PhysAddr = (TlbEntry.PFN << SHIFT) | Offset
     Register = AccessMemory(PhysAddr)
   else
     RaiseException(PROTECTION_FAULT)
-else                    // TLB Miss
+else                    // TLB 未命中
   RaiseException(TLB_MISS)
 ````
 

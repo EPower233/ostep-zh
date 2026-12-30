@@ -30,17 +30,17 @@
 
 ````c:no-line-numbers
 void func() {
-  int x = 3000;   // thanks, Perry.
-  x     = x + 3;  // line of code we are interested in
+  int x = 3000;   // 谢谢你，Perry。
+  x     = x + 3;  // 我们关注的是这一行
   ...
 ````
 
 编译器将这行代码转化为汇编语句，可能像下面这样（x86 汇编）。我们可以用 Linux 的 `objdump` 或者 Mac 的 `otool` 将它反汇编：
 
 ````asm:no-line-numbers
-128:  movl  0x0(%ebx), %eax  ;load 0+ebx into eax
-132:  addl  $0x03, %eax      ;add 3 to eax register
-135:  movl  %eax, 0x0(%ebx)  ;store eax back to mem
+128:  movl  0x0(%ebx), %eax  ; 将地址 0+ebx 处的值载入 eax
+132:  addl  $0x03, %eax      ; 将 eax 的值加 3
+135:  movl  %eax, 0x0(%ebx)  ; 将 eax 中的值写回内存
 ````
 
 这段代码相对简单，它假定 `x` 的地址已经存入寄存器 `ebx`，之后通过 `movl` 指令将这个地址的值加载到通用寄存器 `eax`（长字移动）。下一条指令对 `eax` 的内容加 3。最后一条指令将 `eax` 中的值写回到内存的同一位置。

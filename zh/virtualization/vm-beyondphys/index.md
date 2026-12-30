@@ -69,14 +69,14 @@
 ````c:line-numbers=1
 VPN = (VirtualAddress & VPN_MASK) >> SHIFT
 (Success, TlbEntry) = TLB_Lookup(VPN)
-if (Success == True)    // TLB Hit
+if (Success == True)    // TLB 命中
   if (CanAccess(TlbEntry.ProtectBits) == True)
     Offset     = VirtualAddress & OFFSET_MASK
     PhysAddr   = (TlbEntry.PFN << SHIFT) | Offset
     Register   = AccessMemory(PhysAddr)
   else
     RaiseException(PROTECTION_FAULT)
-else                  // TLB Miss
+else                  // TLB 未命中
   PTEAddr = PTBR + (VPN * sizeof(PTE))
   PTE = AccessMemory(PTEAddr)
   if (PTE.Valid == False)
@@ -85,7 +85,7 @@ else                  // TLB Miss
   if (CanAccess(PTE.ProtectBits) == False)
     RaiseException(PROTECTION_FAULT)
   else if (PTE.Present == True)
-    // assuming hardware-managed TLB
+    // 假定由硬件管理 TLB
     TLB_Insert(VPN, PTE.PFN, PTE.ProtectBits)
     RetryInstruction()
   else if (PTE.Present == False)
@@ -98,12 +98,12 @@ else                  // TLB Miss
 
 ````c:line-numbers=1
 PFN = FindFreePhysicalPage()
-if (PFN == -1)               // no free page found
-  PFN = EvictPage()        // run replacement algorithm
-DiskRead(PTE.DiskAddr, PFN) // sleep (waiting for I/O)
-PTE.present = True           // update page table with present
-PTE.PFN     = PFN            // bit and translation (PFN)
-RetryInstruction()           // retry instruction
+if (PFN == -1)               // 找不到空闲页帧
+  PFN = EvictPage()        // 执行页面置换算法
+DiskRead(PTE.DiskAddr, PFN) // 睡眠，等待 I/O 完成
+PTE.present = True           // 设置页表项的存在位
+PTE.PFN     = PFN            // 并填入物理帧号（PFN）
+RetryInstruction()           // 重新执行该指令
 ````
 
 <p id="fig-21-3" class="figure-caption"><em>图 21.3  页错误控制流算法（软件）</em></p>

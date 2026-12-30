@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
   assert(rc == 0);
   rc = pthread_create(&p2, NULL, mythread, "B");
   assert(rc == 0);
-  // join waits for the threads to finish
+  // 用 join 等待线程结束
   rc = pthread_join(p1, NULL);
   assert(rc == 0);
   rc = pthread_join(p2, NULL);
@@ -142,9 +142,9 @@ static volatile int counter = 0;
 //
 // mythread()
 //
-// Simply adds 1 to counter repeatedly, in a loop
-// No, this is not how you would add 10,000,000 to
-// a counter, but it shows the problem nicely.
+// 在循环中反复给 counter 加 1
+// 平时给计数器加 1000 万不会这样写，
+// 但这样写很容易看出问题所在。
 //
 void* mythread(void* arg) {
   printf("%s: begin\n", (char*)arg);
@@ -159,8 +159,8 @@ void* mythread(void* arg) {
 //
 // main()
 //
-// Just launches two threads (pthread_create)
-// and then waits for them (pthread_join)
+// 用 pthread_create 启动两个线程，
+// 再用 pthread_join 等待它们结束
 //
 int main(int argc, char* argv[]) {
   pthread_t p1, p2;
@@ -168,7 +168,7 @@ int main(int argc, char* argv[]) {
   Pthread_create(&p1, NULL, mythread, "A");
   Pthread_create(&p2, NULL, mythread, "B");
 
-  // join waits for the threads to finish
+  // 用 join 等待线程结束
   Pthread_join(p1, NULL);
   Pthread_join(p2, NULL);
   printf("main: done with both (counter = %d)\n", counter);

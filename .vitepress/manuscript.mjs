@@ -1,3 +1,5 @@
+import { parallelParts } from './parallel-parts.mjs'
+import { sharedPlates } from './shared-plates.mjs'
 import { Parser } from 'htmlparser2'
 import { join, posix, resolve, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -58,16 +60,25 @@ export function units(html) {
   if (result.map(x=>x.html).join('') !== html) throw Error('Chapter segmentation changed content')
   return result
 }
-function row(id,kind,z,e,both='',before='',after='',language='zh-CN') {
+function row(id,kind,z,e,both='',before='',after='',language='zh-CN', options) {
   if (kind==='code' && z && e && !both) {
-    both = pairedListing(z,e,'bi')
+    both = pairedListing(z,e,options.pageLang)
     if (both) z=e=''
+  }
+  let mixed, sharedOnly
+  if(z && e && !both && (z.includes('<pre') && e.includes('<pre') || z.includes('<img') && e.includes('<img'))) {
+    const plate=(l,r)=>pairedFigure(l,r,options) || sharedPlates(l,r,options)
+    const parts=parallelParts(z,e,options.pageLang,plate)
+    both=parts?.both || (!parts && z.includes('<img') ? sharedPlates(z,e,options) : '')
+    if (both) z=e=''
+    mixed=parts?.inner
+    sharedOnly=parts?.sharedOnly
   }
   const twin = !!(z && e)
   // Both languages participate in the page's single reading order.
   const column = (lang,raw) => raw ? `<div lang="${lang}">${raw}</div>` : ''
-  const body = column(language,z) + column('en',e) + (both ? `<div class="book-both">${both}</div>` : '')
-  return `<div class="book-row${twin?' book-twin':''}" id="${attr(id)}" data-kind="${attr(kind)}">${before}${body}${after}</div>\n`
+  const body = mixed || column(language,z) + column('en',e) + (both ? `<div class="book-both">${both}</div>` : '')
+  return `<div class="book-row${sharedOnly?' book-interleaved':mixed?' book-twin book-interleaved':twin?' book-twin':''}" id="${attr(id)}" data-kind="${attr(kind)}">${before}${body}${after}</div>\n`
 }
 function assets(html, base) {
   return html.replace(/(<img\b[^>]*?\bsrc=["'])([^"']+)(["'])/gi, (_,start,src,end) => {
@@ -130,9 +141,10 @@ export function prepare(root, base, render, typeset, out) {
     const page=pages.get(rel)
     if (!page) throw Error('Missing chapter metadata: '+rel)
     env.title = page.title
+    const options={root,path:rel,slug:book.slug,base,pageLang:page.lang}
     if (page.lang==='bi') {
       const {rows:blocks,quiz}=formatBlocks(page)
-      const source=blocks.map(({id,kind,z,e,both,before,after})=>row(id,kind,z,e,both,before,after)).join('')
+      const source=blocks.map(({id,kind,z,e,both,before,after})=>row(id,kind,z,e,both,before,after,'zh-CN',options)).join('')
       return {source,page,quiz,isDual:blocks.some(b=>b.z && b.e)}
     }
     const other=pages.get(page.pair)
@@ -159,7 +171,30 @@ export function prepare(root, base, render, typeset, out) {
       return {id:'b'+idx,kind:h,z:sharedHTML?'':left,e:sharedHTML?'':right,both:sharedHTML}
     })
     const quiz = questionsFor(page,rows,allQuestions,base)
-    const source=rows.map(({id,kind,z,e,both,before,after})=>row(id,kind,z,e,both,before,after,page.lang==='und'?'und':'zh-CN')).join('')
+    const present = ({id,kind,z,e,both,before,after}) =>
+      row(id,kind,z,e,both,before,after,page.lang==='und'?'und':'zh-CN',options)
+    // A multi-block passage used to have one address. Preserve that address
+    // and the numbering of all following paragraphs after aligning its parts.
+    const passage = {
+      'threads-bugs': [122,51,2], 'threads-events': [80,50,2],
+      'threads-sema': [123,39,6], 'threads-locks': [154,76,4],
+      'file-intro': [207,17,2], 'vm-segmentation': [89,10,6],
+      'vm-complete': [128,20,6]
+    }[rel.split('/').at(-2)]
+    if (passage) {
+      const [length,start,count]=passage
+      if(rows.length!==length)throw Error('Review legacy paragraph positions in '+rel)
+      const units=rows.slice(start,start+count)
+      const parts=units.map(unit=>{
+        const text=present(unit)
+        if(!text.startsWith('<div class="book-row')||!text.endsWith('</div>\n'))throw Error(rel)
+        return text.slice(text.indexOf('>')+1,-7)
+      })
+      const group='<div class="book-twin book-interleaved">'+parts.join('')+'</div>'
+      rows.splice(start,count,{id:'b'+start,kind:units[0].kind,z:'',e:'',both:group})
+      rows.forEach((unit,i)=>{ unit.id='b'+i })
+    }
+    const source=rows.map(present).join('')
     if (zi!==zh.length || ei!==en.length) throw Error('Lost blocks in '+rel)
     if (out) {
       const file=join(out,'alignment',rel+'.json')

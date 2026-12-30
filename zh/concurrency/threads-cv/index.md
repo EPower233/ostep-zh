@@ -9,15 +9,15 @@
 ````c:line-numbers=1
 void* child(void* arg) {
   printf("child\n");
-  // XXX how to indicate we are done?
+  // XXX 如何通知父线程我们已完成任务？
   return NULL;
 }
 
 int main(int argc, char* argv[]) {
   printf("parent: begin\n");
   pthread_t c;
-  Pthread_create(&c, NULL, child, NULL);  // create child
-  // XXX how to wait for child?
+  Pthread_create(&c, NULL, child, NULL);  // 创建子线程
+  // XXX 如何等待子线程结束？
   printf("parent: end\n");
   return 0;
 }
@@ -47,8 +47,8 @@ void* child(void* arg) {
 int main(int argc, char* argv[]) {
   printf("parent: begin\n");
   pthread_t c;
-  Pthread_create(&c, NULL, child, NULL);  // create child
-  while (done == 0);                      // spin
+  Pthread_create(&c, NULL, child, NULL);  // 创建子线程
+  while (done == 0);                      // 自旋等待
   printf("parent: end\n");
   return 0;
 }
@@ -172,7 +172,7 @@ void thr_join() {
 
 ````c:line-numbers=1
 int buffer;
-int count = 0;  // initially, empty
+int count = 0;  // 缓冲区初始为空
 
 void put(int value) {
   assert(count == 0);
@@ -219,7 +219,7 @@ void* consumer(void* arg) {
 假设只有一个生产者和一个消费者。显然，`put()` 和 `get()` 函数之中会有临界区，因为 `put()` 更新缓冲区，`get()` 读取缓冲区。但是，给代码加锁没有用，我们还需别的东西。不奇怪，别的东西就是某些条件变量。在这个（有问题的）首次尝试中（见[图 30.6](#fig-30-6)），我们用了条件变量 `cond` 和相关的锁 `mutex`。
 
 ````c:line-numbers=1
-int     loops;  // must initialize somewhere...
+int     loops;  // 必须在某处初始化……
 cond_t  cond;
 mutex_t mutex;
 
@@ -276,7 +276,7 @@ void* consumer(void* arg) {
 幸运的是，修复这个问题很简单（见[图 30.7](#fig-30-7)）：把 `if` 语句改为 `while`。当消费者 Tc1 被唤醒后，立刻再次检查共享变量（c2）。如果缓冲区此时为空，消费者就会回去继续睡眠（c3）。生产者中相应的 `if` 也改为 `while`（p2）。
 
 ````c:line-numbers=1
-int     loops;  // must initialize somewhere...
+int     loops;  // 必须在某处初始化……
 cond_t  cond;
 mutex_t mutex;
 
@@ -337,7 +337,7 @@ void* consumer(void* arg) {
 解决方案也很简单：使用两个条件变量，而不是一个，以便正确地发出信号，在系统状态改变时，哪类线程应该唤醒。[图 30.8](#fig-30-8) 展示了最终的代码。
 
 ````c:line-numbers=1
-int     loops;  // must initialize somewhere...
+int     loops;  // 必须在某处初始化……
 cond_t  empty, fill;
 mutex_t mutex;
 
@@ -398,7 +398,7 @@ int get() {
 <p id="fig-30-9" class="figure-caption"><em>图 30.9  最终的<code>put()</code>和<code>get()</code>方法</em></p>
 
 ````c:line-numbers=1
-int     loops;  // must initialize somewhere...
+int     loops;  // 必须在某处初始化……
 cond_t  empty, fill;
 mutex_t mutex;
 
@@ -441,17 +441,17 @@ void* consumer(void* arg) {
 他们遇到的问题通过一个简单的例子就能说明，在这个例子中，是一个简单的多线程内存分配库。[图 30.11](#fig-30-11) 是展示这一问题的代码片段。
 
 ````c:line-numbers=1
-// how many bytes of the heap are free?
+// 堆中还有多少空闲字节？
 int bytesLeft = MAX_HEAP_SIZE;
 
-// need lock and condition too
+// 还需要锁和条件变量
 cond_t  c;
 mutex_t m;
 
 void* allocate(int size) {
   Pthread_mutex_lock(&m);
   while (bytesLeft < size) Pthread_cond_wait(&c, &m);
-  void* ptr = ...;  // get mem from heap
+  void* ptr = ...;  // 从堆中分配内存
   bytesLeft -= size;
   Pthread_mutex_unlock(&m);
   return ptr;
@@ -459,8 +459,9 @@ void* allocate(int size) {
 
 void free(void* ptr, int size) {
   Pthread_mutex_lock(&m);
+  // 将一部分内存归还给堆
   bytesLeft += size;
-  Pthread_cond_signal(&c);  // whom to signal??
+  Pthread_cond_signal(&c);  // 该唤醒哪个线程呢？
   Pthread_mutex_unlock(&m);
 }
 ````

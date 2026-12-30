@@ -176,9 +176,9 @@ LFS 巧妙地避免了 inode 映射的这个问题。即使 inode 的位置可�
 (N, T) = SegmentSummary[A];
 inode  = Read(imap[N]);
 if (inode[T] == A)
-  // block D is alive
+  // 块 D 仍在使用
 else
-  // block D is garbage
+  // 块 D 已废弃
 ````
 
 下面是一个描述机制的图，其中段摘要块（标记为 SS）记录了地址 A0 处的数据块，实际上是文件 k 在偏移 0 处的部分。通过检查 imap 的 k，可以找到 inode，并且看到它确实指向该位置。

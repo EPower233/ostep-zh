@@ -46,12 +46,12 @@
 
 ````c:no-line-numbers
 char buffer[MAX];
-int  fd = open("foo", O_RDONLY);  // get descriptor "fd"
-read(fd, buffer, MAX);            // read MAX bytes from foo (via fd)
-read(fd, buffer, MAX);            // read MAX bytes from foo
+int  fd = open("foo", O_RDONLY);  // 取得文件描述符 fd
+read(fd, buffer, MAX);            // 通过 fd 从 foo 读取 MAX 字节
+read(fd, buffer, MAX);            // 从 foo 读取 MAX 字节
 ...
-read(fd, buffer, MAX);  // read MAX bytes from foo
-close(fd);              // close file
+read(fd, buffer, MAX);  // 从 foo 读取 MAX 字节
+close(fd);              // 关闭文件
 ````
 
 <p id="fig-48-3" class="figure-caption"><em>图 48.3  客户端代码：从文件读取</em></p>
@@ -222,9 +222,9 @@ NFSv2 实现以两种方式解决了这些缓存一致性问题。首先，为�
 答案在于我们对客户端如何处理服务器故障的假设。想象一下客户端发出以下写入序列：
 
 ````c:no-line-numbers
-write(fd, a_buffer, size);  // fill first block with a's
-write(fd, b_buffer, size);  // fill second block with b's
-write(fd, c_buffer, size);  // fill third block with c's
+write(fd, a_buffer, size);  // 用字符 a 填满第一块
+write(fd, b_buffer, size);  // 用字符 b 填满第二块
+write(fd, c_buffer, size);  // 用字符 c 填满第三块
 ````
 
 这些写入覆盖了文件的 3 个块，先是 a，然后是 b，最后是 c。因此，如果文件最初看起来像这样：

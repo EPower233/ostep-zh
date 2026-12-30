@@ -17,6 +17,7 @@ import './manuscript.css'
 import './edition.css'
 import './listings.css'
 import './paired-figure.css'
+import './shared-plates.css'
 import ReaderLayout from './ReaderLayout.vue'
 
 export default {

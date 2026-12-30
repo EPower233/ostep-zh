@@ -15,7 +15,7 @@ balance = balance + 1;
 当然，其他临界区也是可能的，比如为链表增加一个元素，或对共享结构的复杂更新操作，但目前我们只讨论这个简单的例子。为了使用锁，我们给临界区增加了这样一些代码：
 
 ````c:line-numbers=1
-lock_t mutex;  // some globally-allocated lock 'mutex'
+lock_t mutex;  // 全局分配的锁 mutex
 ...
 lock(&mutex);
 balance = balance + 1;
@@ -37,7 +37,7 @@ POSIX 库将锁称为互斥量（mutex），因为它被用来提供线程之间
 ````c:no-line-numbers
 pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
-Pthread_mutex_lock(&lock);  // wrapper; exits on failure
+Pthread_mutex_lock(&lock);  // 封装函数，调用失败时退出程序
 balance = balance + 1;
 Pthread_mutex_unlock(&lock);
 ````
@@ -96,18 +96,18 @@ void unlock() {
 > int turn;
 >
 > void init() {
->   flag[0] = flag[1] = 0;  // 1->thread wants to grab lock
->   turn              = 0;  // whose turn? (thread 0 or 1?)
+>   flag[0] = flag[1] = 0;  // 1 表示线程想获取锁
+>   turn              = 0;  // 轮到哪个线程了，0 还是 1？
 > }
 >
 > void lock() {
->   flag[self] = 1;         // self: thread ID of caller
->   turn       = 1 - self;  // make it other thread's turn
->   while ((flag[1 - self] == 1) && (turn == 1 - self));  // spin-wait
+>   flag[self] = 1;         // self 是调用线程的 ID
+>   turn       = 1 - self;  // 让另一个线程先来
+>   while ((flag[1 - self] == 1) && (turn == 1 - self));  // 自旋等待
 > }
 >
 > void unlock() {
->   flag[self] = 0;  // simply undo your intent
+>   flag[self] = 0;  // 撤销获取锁的意愿
 > }
 > ````
 >
@@ -127,14 +127,14 @@ typedef struct __lock_t {
 } lock_t;
 
 void init(lock_t* mutex) {
-  // 0 -> lock is available, 1 -> held
+  // 0 表示锁可用，1 表示锁已被持有
   mutex->flag = 0;
 }
 
 void lock(lock_t* mutex) {
-  while (mutex->flag == 1)  // TEST the flag
-    ;                       // spin-wait (do nothing)
-  mutex->flag = 1;          // now SET it!
+  while (mutex->flag == 1)  // 测试（TEST）标志位
+    ;                       // 自旋等待（空循环）
+  mutex->flag = 1;          // 现在设置（SET）标志位！
 }
 
 void unlock(lock_t* mutex) {
@@ -177,9 +177,9 @@ void unlock(lock_t* mutex) {
 
 ````c:line-numbers=1
 int TestAndSet(int* old_ptr, int new) {
-  int old  = *old_ptr;  // fetch old value at old_ptr
-  *old_ptr = new;       // store 'new' into old_ptr
-  return old;           // return the old value
+  int old  = *old_ptr;  // 读取 old_ptr 指向的旧值
+  *old_ptr = new;       // 将 new 写入 old_ptr 指向的位置
+  return old;           // 返回旧值
 }
 ````
 
@@ -193,12 +193,12 @@ typedef struct __lock_t {
 } lock_t;
 
 void init(lock_t* lock) {
-  // 0 indicates that lock is available, 1 that it is held
+  // 0 表示锁可用，1 表示锁已被持有
   lock->flag = 0;
 }
 
 void lock(lock_t* lock) {
-  while (TestAndSet(&lock->flag, 1) == 1);  // spin-wait (do nothing)
+  while (TestAndSet(&lock->flag, 1) == 1);  // 自旋等待（空循环）
 }
 
 void unlock(lock_t* lock) {
@@ -249,7 +249,7 @@ int CompareAndSwap(int* ptr, int expected, int new) {
 
 ````c:line-numbers=1
 void lock(lock_t* lock) {
-  while (CompareAndSwap(&lock->flag, 0, 1) == 1);  // spin
+  while (CompareAndSwap(&lock->flag, 0, 1) == 1);  // 自旋等待
 }
 ````
 
@@ -261,7 +261,7 @@ void lock(lock_t* lock) {
 char CompareAndSwap(int* ptr, int old, int new) {
   unsigned char ret;
 
-  // Note that sete sets a 'byte' not the word
+  // 注意，sete 只设置一个字节，不会改写整个字
   __asm__ __volatile__(
       " lock\n"
       " cmpxchgl %2,%1\n"
@@ -287,9 +287,9 @@ int LoadLinked(int* ptr) {
 int StoreConditional(int* ptr, int value) {
   if (no one has updated *ptr since the LoadLinked to this address) {
     *ptr = value;
-    return 1;  // success!
+    return 1;  // 更新成功！
   } else {
-    return 0;  // failed to update
+    return 0;  // 更新失败
   }
 }
 ````
@@ -305,10 +305,10 @@ int StoreConditional(int* ptr, int value) {
 ````c:line-numbers=1
 void lock(lock_t* lock) {
   while (1) {
-    while (LoadLinked(&lock->flag) == 1);  // spin until it's zero
+    while (LoadLinked(&lock->flag) == 1);  // 自旋等待，直到标志位变为 0
     if (StoreConditional(&lock->flag, 1) == 1)
-      return;  // if set-it-to-1 was a success: all done
-               // otherwise: try it all over again
+      return;  // 成功置 1，已获取锁
+               // 否则从头再试
   }
 }
 
@@ -328,7 +328,7 @@ void unlock(lock_t* lock) {
 
 ````c:line-numbers=1
 void lock(lock_t* lock) {
-  while (LoadLinked(&lock->flag) || !StoreConditional(&lock->flag, 1));  // spin
+  while (LoadLinked(&lock->flag) || !StoreConditional(&lock->flag, 1));  // 自旋等待
 }
 ````
 
@@ -359,7 +359,7 @@ void lock_init(lock_t* lock) {
 
 void lock(lock_t* lock) {
   int myturn = FetchAndAdd(&lock->ticket);
-  while (lock->turn != myturn);  // spin
+  while (lock->turn != myturn);  // 自旋等待
 }
 
 void unlock(lock_t* lock) {
@@ -396,7 +396,7 @@ void init() {
 }
 
 void lock() {
-  while (TestAndSet(&flag, 1) == 1) yield();  // give up the CPU
+  while (TestAndSet(&flag, 1) == 1) yield();  // 让出 CPU
 }
 
 void unlock() {
@@ -436,9 +436,9 @@ void lock_init(lock_t* m) {
 }
 
 void lock(lock_t* m) {
-  while (TestAndSet(&m->guard, 1) == 1);  // acquire guard lock by spinning
+  while (TestAndSet(&m->guard, 1) == 1);  // 通过自旋获取保护锁 guard
   if (m->flag == 0) {
-    m->flag  = 1;  // lock is acquired
+    m->flag  = 1;  // 已获取锁
     m->guard = 0;
   } else {
     queue_add(m->q, gettid());
@@ -448,9 +448,9 @@ void lock(lock_t* m) {
 }
 
 void unlock(lock_t* m) {
-  while (TestAndSet(&m->guard, 1) == 1);  // acquire guard lock by spinning
-  if (queue_empty(m->q)) m->flag = 0;     // let go of lock; no one wants it
-  else unpark(queue_remove(m->q));        // hold lock (for next thread!)
+  while (TestAndSet(&m->guard, 1) == 1);  // 通过自旋获取保护锁 guard
+  if (queue_empty(m->q)) m->flag = 0;     // 无人等待，释放锁
+  else unpark(queue_remove(m->q));        // 保持上锁状态，把锁交给下一个线程！
   m->guard = 0;
 }
 ````
@@ -471,7 +471,7 @@ Solaris 通过增加了第三个系统调用 `setpark()` 来解决这一问题�
 
 ````c:line-numbers=1
 queue_add(m->q, gettid());
-setpark();  // new code
+setpark();  // 新增代码
 m->guard = 0;
 ````
 
@@ -488,7 +488,7 @@ m->guard = 0;
 ````c:line-numbers=1
 void mutex_lock(int* mutex) {
   int v;
-  /* Bit 31 was clear, we got the mutex (this is the fastpath) */
+  /* 若第 31 位原为 0，便已获取互斥锁（快速路径） */
   if (atomic_bit_test_set(mutex, 31) == 0) return;
   atomic_increment(mutex);
   while (1) {
@@ -496,8 +496,8 @@ void mutex_lock(int* mutex) {
       atomic_decrement(mutex);
       return;
     }
-    /* We have to wait now. First make sure the futex value
-       we are monitoring is truly negative (i.e. locked). */
+    /* 现在需要等待。先确认所监视的 futex 值
+       确实为负数（即已上锁）。 */
     v = *mutex;
     if (v >= 0) continue;
     futex_wait(mutex, v);
@@ -505,12 +505,12 @@ void mutex_lock(int* mutex) {
 }
 
 void mutex_unlock(int* mutex) {
-  /* Adding 0x80000000 to the counter results in 0 if and only if
-    there are not other interested threads */
+  /* 当且仅当没有其他线程想获取这把锁时，
+    给计数器加上 0x80000000 才会得到 0 */
   if (atomic_add_zero(mutex, 0x80000000)) return;
 
-  /* There are other threads waiting for this mutex,
-     wake one of them up. */
+  /* 还有其他线程在等待这把互斥锁，
+     唤醒其中一个。 */
   futex_wake(mutex);
 }
 ````

@@ -121,7 +121,7 @@ typedef struct __node_t {
 现在来看一些代码，它们初始化堆，并将空闲列表的第一个元素放在该空间中。假设堆构建在某块空闲空间上，这块空间通过系统调用 `mmap()` 获得。这不是构建这种堆的唯一选择，但在这个例子中很合适。下面是代码：
 
 ````c:no-line-numbers
-// mmap() returns a pointer to a chunk of free space
+// mmap() 返回指向一块空闲空间的指针
 node_t* head
     = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
 head->size = 4096 - sizeof(node_t);

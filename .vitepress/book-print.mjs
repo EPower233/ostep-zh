@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { syncListingLanguage } from './code-listings.mjs'
+import { syncSharedPlates } from './theme/shared-plates-runtime.mjs'
 import { localizeIndexes } from './indexes-print.mjs'
 
 const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -11,7 +12,7 @@ const pair = (zh, en) => '<span lang="zh-CN" class="paper-zh">' + escape(zh) +
 
 // Embedded in the document head. Without scripts, keep the complete bilingual
 // text, working links and the primary title. Never require storage or a fetch.
-function mountPaper(key, initial, titles, syncCode) {
+function mountPaper(key, initial, titles, syncCode, syncPlates) {
   const root = document.documentElement
   const valid = value => ['zh','en','bi'].includes(value)
   const requested = new URLSearchParams(location.search).get('lang')
@@ -50,6 +51,7 @@ function mountPaper(key, initial, titles, syncCode) {
         }
       }
       syncCode?.(content, lang)
+      syncPlates?.(content, lang)
     }
     refresh()
     controls.hidden = false
@@ -99,9 +101,13 @@ export function printEdition(root, catalog, settings, base) {
     return titles[route(page.path)] || page.enTitle || (page.lang === 'en' ? page.title :
       other?.title || labels[page.title] || page.title)
   }
-  function head(zh, en, first = 'zh', withCode = false) {
+  function head(zh, en, first = 'zh', withCode = false, withPlates = false) {
     const args = [literal(settings.slug + ':language'),literal(first),literal({zh,en})]
     if (withCode) args.push(syncListingLanguage.toString())
+    if (withPlates) {
+      if (!withCode) args.push('null')
+      args.push(syncSharedPlates.toString())
+    }
     return '<title>' + escape(first === 'en' ? en : zh) + '</title>' + style +
       '<script>(' + mountPaper.toString() + ')(' + args.join(',') + ')</script>'
   }
@@ -113,7 +119,7 @@ export function printEdition(root, catalog, settings, base) {
     return {
       language: enFirst ? 'en' : 'zh-CN',
       head: head(zh + ' | ' + catalog.title, titleEn(page) + ' | ' + bookEn,
-        enFirst ? 'en' : 'zh', content.includes('data-listing-alt')),
+        enFirst ? 'en' : 'zh', content.includes('data-listing-alt'), content.includes('data-shared-plate=')),
       header: '<header><a href="' + escape(canonical) + '">' + pair('返回阅读版','Back to reader') + '</a>' +
         controls + '<a href="' + escape(base) + '">' + pair('全书目录','Contents') + '</a></header>'
     }

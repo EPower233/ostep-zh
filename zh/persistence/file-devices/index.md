@@ -35,12 +35,12 @@
 
 ````text:no-line-numbers
 While (STATUS == BUSY)
-    ; // wait until device is not busy
+    ; // 等待设备空闲
 Write data to DATA register
 Write command to COMMAND register
     (Doing so starts the device and executes the command)
 While (STATUS == BUSY)
-    ; // wait until device is done with your request
+    ; // 等待设备处理完请求
 ````
 
 该协议包含 4 步。第 1 步，操作系统通过反复读取状态寄存器，等待设备进入可以接收命令的就绪状态。我们称之为轮询（polling）设备（基本上，就是问它正在做什么）。第 2 步，操作系统下发数据到数据寄存器。例如，你可以想象如果这是一个磁盘，需要多次写入操作，将一个磁盘块（比如 4KB）传递给设备。如果主 CPU 参与数据移动（就像这个示例协议一样），我们就称之为编程的 I/O（programmed I/O，PIO）。第 3 步，操作系统将命令写入命令寄存器；这样设备就知道数据已经准备好了，它应该开始执行命令。最后一步，操作系统再次通过不断轮询设备，等待并判断设备是否执行完成命令（有可能得到一个指示成功或失败的错误码）。
@@ -209,34 +209,34 @@ AMNF = Address Mark Not Found
 ````c:no-line-numbers
 static int ide_wait_ready() {
   while (((int r = inb(0x1f7)) & IDE_BSY)
-         || !(r & IDE_DRDY));  // loop until drive isn't busy
-  // return -1 on error, or 0 otherwise
+         || !(r & IDE_DRDY));  // 循环等待，直到驱动器空闲
+  // 出错时返回 -1，否则返回 0
 }
 
 static void ide_start_request(struct buf* b) {
   ide_wait_ready();
-  outb(0x3f6, 0);                         // generate interrupt
-  outb(0x1f2, 1);                         // how many sectors?
-  outb(0x1f3, b->sector & 0xff);          // LBA goes here ...
-  outb(0x1f4, (b->sector >> 8) & 0xff);   // ... and here
-  outb(0x1f5, (b->sector >> 16) & 0xff);  // ... and here!
+  outb(0x3f6, 0);                         // 允许设备产生中断
+  outb(0x1f2, 1);                         // 要传输多少个扇区？
+  outb(0x1f3, b->sector & 0xff);          // 写入 LBA 的第 0 至 7 位……
+  outb(0x1f4, (b->sector >> 8) & 0xff);   // ……再写入第 8 至 15 位……
+  outb(0x1f5, (b->sector >> 16) & 0xff);  // ……接着写入第 16 至 23 位
   outb(0x1f6, 0xe0 | ((b->dev & 1) << 4) | ((b->sector >> 24) & 0x0f));
   if (b->flags & B_DIRTY) {
-    outb(0x1f7, IDE_CMD_WRITE);      // this is a WRITE
-    outsl(0x1f0, b->data, 512 / 4);  // transfer data too!
+    outb(0x1f7, IDE_CMD_WRITE);      // 发出写命令
+    outsl(0x1f0, b->data, 512 / 4);  // 还要传送待写入的数据！
   } else {
-    outb(0x1f7, IDE_CMD_READ);  // this is a READ (no data)
+    outb(0x1f7, IDE_CMD_READ);  // 发出读命令（此时不传送数据）
   }
 }
 
 void ide_rw(struct buf* b) {
   acquire(&ide_lock);
-  for (struct buf*(*pp) = &ide_queue; *pp; pp = &(*pp)->qnext);  // walk queue
-  *pp = b;                 // add request to end
-  if (ide_queue == b)      // if q is empty
-    ide_start_request(b);  // send req to disk
+  for (struct buf*(*pp) = &ide_queue; *pp; pp = &(*pp)->qnext);  // 遍历队列
+  *pp = b;                 // 将请求加到队尾
+  if (ide_queue == b)      // 若队列原本为空
+    ide_start_request(b);  // 将请求发给磁盘
   while ((b->flags & (B_VALID | B_DIRTY)) != B_VALID)
-    sleep(b, &ide_lock);  // wait for completion
+    sleep(b, &ide_lock);  // 等待请求完成
   release(&ide_lock);
 }
 
@@ -244,13 +244,13 @@ void ide_intr() {
   acquire(&ide_lock);
   struct buf* b = ide_queue;
   if (!(b->flags & B_DIRTY) && ide_wait_ready() >= 0) {
-    insl(0x1f0, b->data, 512 / 4);  // if READ: get data
+    insl(0x1f0, b->data, 512 / 4);  // 若为读请求，则取回数据
   }
   b->flags |= B_VALID;
   b->flags &= ~B_DIRTY;
-  wakeup(b);                        // wake waiting process
-  if ((ide_queue = b->qnext) != 0)  // start next request
-    ide_start_request(ide_queue);   // (if one exists)
+  wakeup(b);                        // 唤醒等待的进程
+  if ((ide_queue = b->qnext) != 0)  // 若还有下一个请求，
+    ide_start_request(ide_queue);   // 就开始处理它
   release(&ide_lock);
 }
 ````

@@ -36,14 +36,14 @@ Lu 的研究表明，非死锁问题占了并发问题的大多数。它们是�
 第一种类型的问题叫作违反原子性。这是一个 MySQL 中出现的例子。读者可以先自行找出其中问题所在。
 
 ````c:line-numbers=1
-// Thread 1:
+// 线程 1
 if (thd->proc_info) {
   ...
   fputs(thd->proc_info, ...);
   ...
 }
 
-// Thread 2:
+// 线程 2
 thd->proc_info = NULL;
 ````
 
@@ -58,7 +58,7 @@ thd->proc_info = NULL;
 ````c:line-numbers=1
 pthread_mutex_t proc_info_lock = PTHREAD_MUTEX_INITIALIZER;
 
-// Thread 1:
+// 线程 1
 pthread_mutex_lock(&proc_info_lock);
 if (thd->proc_info) {
   ...
@@ -67,7 +67,7 @@ if (thd->proc_info) {
 }
 pthread_mutex_unlock(&proc_info_lock);
 
-// Thread 2:
+// 线程 2
 pthread_mutex_lock(&proc_info_lock);
 thd->proc_info = NULL;
 pthread_mutex_unlock(&proc_info_lock);
@@ -80,12 +80,12 @@ pthread_mutex_unlock(&proc_info_lock);
 Lu 等人提出的另一种常见的非死锁问题叫作违反顺序（order violation）。下面是一个简单的例子。同样，看看你是否能找出为什么下面的代码有缺陷。
 
 ````c:line-numbers=1
-// Thread 1:
+// 线程 1
 void init() {
   mThread = PR_CreateThread(mMain, ...);
 }
 
-// Thread 2:
+// 线程 2
 void mMain(...) {
   mState = mThread->State;
 }
@@ -104,12 +104,12 @@ pthread_mutex_t mtLock = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t  mtCond = PTHREAD_COND_INITIALIZER;
 int             mtInit = 0;
 
-// Thread 1:
+// 线程 1
 void init() {
   ...
   mThread = PR_CreateThread(mMain, ...);
 
-  // signal that the thread has been created...
+  // 发出信号，通知对方线程已创建……
   pthread_mutex_lock(&mtLock);
   mtInit = 1;
   pthread_cond_signal(&mtCond);
@@ -117,10 +117,10 @@ void init() {
   ...
 }
 
-// Thread 2:
+// 线程 2
 void mMain(...) {
   ...
-  // wait for the thread to be initialized...
+  // 等待线程初始化完成……
   pthread_mutex_lock(&mtLock);
   while (mtInit == 0) pthread_cond_wait(&mtCond, &mtLock);
   pthread_mutex_unlock(&mtLock);
@@ -145,11 +145,11 @@ Lu 等人的研究中，大部分（97%）的非死锁问题是违反原子性�
 除了上面提到的并发缺陷，死锁（deadlock）是一种在许多复杂并发系统中出现的经典问题。例如，当线程 1 持有锁 `L1`，正在等待另外一个锁 `L2`，而线程 2 持有锁 `L2`，却在等待锁 `L1` 释放时，死锁就产生了。以下的代码片段就可能出现这种死锁：
 
 ````c:no-line-numbers
-// Thread 1:
+// 线程 1
 lock(L1);
 lock(L2);
 
-// Thread 2:
+// 线程 2
 lock(L2);
 lock(L1);
 ````
@@ -207,14 +207,14 @@ v1.AddAll(v2);
 > 为了避免这种特殊问题，聪明的程序员根据锁的地址作为获取锁的顺序。按照地址从高到低，或者从低到高的顺序加锁，`do_something()` 函数就可以保证不论传入参数是什么顺序，函数都会用固定的顺序加锁。具体的代码如下：
 >
 > ````c:no-line-numbers
-> if (m1 > m2) {  // grab locks in high-to-low address order
+> if (m1 > m2) {  // 按地址从高到低的顺序获取锁
 >   pthread_mutex_lock(m1);
 >   pthread_mutex_lock(m2);
 > } else {
 >   pthread_mutex_lock(m2);
 >   pthread_mutex_lock(m1);
 > }
-> // Code assumes that m1 != m2 (it is not the same lock)
+> // 这里假定 m1 != m2，即两者是不同的锁
 > ````
 >
 > 在获取多个锁时，通过简单的技巧，就可以确保简单有效的无死锁实现。
@@ -262,9 +262,9 @@ if (pthread_mutex_trylock(L2) != 0) {
 int CompareAndSwap(int* address, int expected, int new) {
   if (*address == expected) {
     *address = new;
-    return 1;  // success
+    return 1;  // 成功
   }
-  return 0;  // failure
+  return 0;  // 失败
 }
 ````
 
@@ -299,10 +299,10 @@ void insert(int value) {
   node_t* n = malloc(sizeof(node_t));
   assert(n != NULL);
   n->value = value;
-  pthread_mutex_lock(listlock);  // begin critical section
+  pthread_mutex_lock(listlock);  // 进入临界区
   n->next = head;
   head    = n;
-  pthread_mutex_unlock(listlock);  // end critical section
+  pthread_mutex_unlock(listlock);  // 离开临界区
 }
 ````
 

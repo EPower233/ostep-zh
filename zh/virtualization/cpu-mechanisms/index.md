@@ -160,32 +160,32 @@ LDE 协议有两个阶段。第一个阶段（在系统引导时），内核初�
 ````asm:line-numbers=1
 # void swtch(struct context **old, struct context *new);
 #
-# Save current register context in old
-# and then load register context from new.
+# 将当前寄存器上下文保存到 old 中，
+# 再从 new 加载寄存器上下文
 .globl swtch
 swtch:
-  # Save old registers
-  movl   4(%esp), %eax   # put old ptr into eax
-  popl   0(%eax)         # save the old IP
-  movl   %esp, 4(%eax)   # and stack
-  movl   %ebx, 8(%eax)   # and other registers
+  # 保存原寄存器值
+  movl   4(%esp), %eax   # 将指针 old 放入 eax
+  popl   0(%eax)         # 保存原指令指针
+  movl   %esp, 4(%eax)   # 保存原栈指针
+  movl   %ebx, 8(%eax)   # 保存其余寄存器值
   movl   %ecx, 12(%eax)
   movl   %edx, 16(%eax)
   movl   %esi, 20(%eax)
   movl   %edi, 24(%eax)
   movl   %ebp, 28(%eax)
 
-  # Load new registers
-  movl   4(%esp), %eax   # put new ptr into eax
-  movl   28(%eax), %ebp  # restore other registers
+  # 加载新的寄存器值
+  movl   4(%esp), %eax   # 将指针 new 放入 eax
+  movl   28(%eax), %ebp  # 恢复其他寄存器的值
   movl   24(%eax), %edi
   movl   20(%eax), %esi
   movl   16(%eax), %edx
   movl   12(%eax), %ecx
   movl   8(%eax), %ebx
-  movl   4(%eax), %esp   # stack is switched here
-  pushl  0(%eax)         # return addr put in place
-  ret                    # finally return into new ctxt
+  movl   4(%eax), %esp   # 在此切换栈
+  pushl  0(%eax)         # 将返回地址压栈
+  ret                    # 最后返回到新上下文中继续执行
 ````
 
 <p id="fig-6-1" class="figure-caption"><em>图 6.1 xv6 上下文切换代码</em></p>

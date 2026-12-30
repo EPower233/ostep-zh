@@ -1,7 +1,7 @@
 // Called on language switches and again when streamed chapters insert plates.
 // The static fallback includes both descriptions, including in the print view.
 export function syncFigureAlt(root: HTMLElement | null, language: string) {
-  root?.querySelectorAll<HTMLImageElement>('img[data-alt-zh][data-alt-en]').forEach(image => {
+  root?.querySelectorAll<HTMLImageElement>('img[data-alt-zh][data-alt-en]:not([data-shared-art])').forEach(image => {
     // One DOM image, even when the source labels are translated. Keep
     // intrinsic dimensions, zoom geometry and responsive sizing in sync.
     const english = language === 'en'

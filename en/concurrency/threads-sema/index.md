@@ -166,10 +166,6 @@ The next problem we will confront in this chapter is known as the producer/consu
 
 Our first attempt at solving the problem introduces two semaphores, `empty` and `full`, which the threads will use to indicate when a buffer entry has been emptied or filled, respectively. The code for the `put` and `get` routines is in [Figure 31.9](#fig-31-9), and our attempt at solving the producer and consumer problem is in [Figure 31.10](#fig-31-10).
 
-In this example, the producer first waits for a buffer to become `empty` in order to put data into it, and the consumer similarly waits for a buffer to become filled before using it. Let us first imagine that `MAX=1` (there is only one buffer in the array), and see if this works.
-
-Imagine again there are two threads, a producer and a consumer. Let us examine a specific scenario on a single CPU. Assume the consumer gets to run first. Thus, the consumer will hit Line C1 in [Figure 31.10](#fig-31-10), calling `sem_wait(&full)`. Because `full` was initialized to the value 0, the call will decrement `full` (to -1), block the consumer, and wait for another thread to call `sem_post()` on `full`, as desired.
-
 ````c:line-numbers=1
 int buffer[MAX];
 int fill = 0;
@@ -220,6 +216,10 @@ int main(int argc, char* argv[]) {
 ````
 
 <p id="fig-31-10" class="figure-caption"><em>Figure 31.10: Adding The Full And Empty Conditions</em></p>
+
+In this example, the producer first waits for a buffer to become `empty` in order to put data into it, and the consumer similarly waits for a buffer to become filled before using it. Let us first imagine that `MAX=1` (there is only one buffer in the array), and see if this works.
+
+Imagine again there are two threads, a producer and a consumer. Let us examine a specific scenario on a single CPU. Assume the consumer gets to run first. Thus, the consumer will hit Line C1 in [Figure 31.10](#fig-31-10), calling `sem_wait(&full)`. Because `full` was initialized to the value 0, the call will decrement `full` (to -1), block the consumer, and wait for another thread to call `sem_post()` on `full`, as desired.
 
 Assume the producer then runs. It will hit Line P1, thus calling the `sem_wait(&empty)` routine. Unlike the consumer, the producer will continue through this line, because `empty` was initialized to the value `MAX` (in this case, 1). Thus, `empty` will be decremented to 0 and the producer will put a data value into the first entry of buffer (Line P2). The producer will then continue on to P3 and call `sem_post(&full)`, changing the value of the `full` semaphore from -1 to 0 and waking the consumer (e.g., move it from blocked to ready).
 

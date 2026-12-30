@@ -52,6 +52,7 @@ int fd = open("foo", O_CREAT | O_WRONLY | O_TRUNC);
 > 创建文件的旧方法是调用 `creat()`，如下所示：
 >
 > ````c:no-line-numbers
+> // 第二个参数用于设置文件权限
 > int fd = creat("foo");
 > ````
 >
@@ -168,7 +169,7 @@ prompt> mv foo bar
 
 ````c:no-line-numbers
 int fd = open("foo.txt.tmp", O_WRONLY | O_CREAT | O_TRUNC);
-write(fd, buffer, size);  // write out new version of file
+write(fd, buffer, size);  // 写入文件的新版本
 fsync(fd);
 close(fd);
 rename("foo.txt.tmp", "foo.txt");
@@ -182,19 +183,19 @@ rename("foo.txt.tmp", "foo.txt");
 
 ````c:no-line-numbers
 struct stat {
-  dev_t     st_dev;     /* ID of device containing file */
-  ino_t     st_ino;     /* inode number */
-  mode_t    st_mode;    /* protection */
-  nlink_t   st_nlink;   /* number of hard links */
-  uid_t     st_uid;     /* user ID of owner */
-  gid_t     st_gid;     /* group ID of owner */
-  dev_t     st_rdev;    /* device ID (if special file) */
-  off_t     st_size;    /* total size, in bytes */
-  blksize_t st_blksize; /* blocksize for filesystem I/O */
-  blkcnt_t  st_blocks;  /* number of blocks allocated */
-  time_t    st_atime;   /* time of last access */
-  time_t    st_mtime;   /* time of last modification */
-  time_t    st_ctime;   /* time of last status change */
+  dev_t     st_dev;     /* 文件所在设备的 ID */
+  ino_t     st_ino;     /* inode 编号 */
+  mode_t    st_mode;    /* 访问权限 */
+  nlink_t   st_nlink;   /* 硬链接数 */
+  uid_t     st_uid;     /* 所有者的用户 ID */
+  gid_t     st_gid;     /* 文件所属组的 ID */
+  dev_t     st_rdev;    /* 设备 ID（仅适用于特殊文件） */
+  off_t     st_size;    /* 总大小（字节） */
+  blksize_t st_blksize; /* 文件系统 I/O 的块大小 */
+  blkcnt_t  st_blocks;  /* 已分配的块数 */
+  time_t    st_atime;   /* 上次访问时间 */
+  time_t    st_mtime;   /* 上次修改内容的时间 */
+  time_t    st_ctime;   /* 上次更改状态的时间 */
 };
 ````
 
@@ -294,11 +295,11 @@ int main(int argc, char* argv[]) {
 
 ````c:no-line-numbers
 struct dirent {
-  char           d_name[256]; /* filename */
-  ino_t          d_ino;       /* inode number */
-  off_t          d_off;       /* offset to the next dirent */
-  unsigned short d_reclen;    /* length of this record */
-  unsigned char  d_type;      /* type of file */
+  char           d_name[256]; /* 文件名 */
+  ino_t          d_ino;       /* inode 编号 */
+  off_t          d_off;       /* 指向下一目录项的偏移量 */
+  unsigned short d_reclen;    /* 当前记录的长度 */
+  unsigned char  d_type;      /* 文件类型 */
 };
 ````
 

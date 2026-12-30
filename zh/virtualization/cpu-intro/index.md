@@ -136,8 +136,8 @@
 [图 4.5](#fig-4-5) 展示了 OS 需要跟踪 xv6 内核中每个进程的信息类型[[CK+08](#ref-ck-08)]。“真正的”操作系统中存在类似的进程结构，如 Linux、macOS X 或 Windows。查看它们，看看有多复杂。
 
 ````c:no-line-numbers
-// the registers xv6 will save and restore
-// to stop and subsequently restart a process
+// xv6 暂停进程并在稍后恢复运行时，
+// 需要保存和恢复以下寄存器
 struct context {
   int eip;
   int esp;
@@ -149,26 +149,26 @@ struct context {
   int ebp;
 };
 
-// the different states a process can be in
+// 进程可能处于的各种状态
 enum proc_state { UNUSED, EMBRYO, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
 
-// the information xv6 tracks about each process
-// including its register context and state
+// xv6 为每个进程记录的信息
+// 包括寄存器上下文和进程状态
 struct proc {
-  char* mem;                        // Start of process memory
-  uint  sz;                         // Size of process memory
-  char* kstack;                     // Bottom of kernel stack
-                                    // for this process
-  enum proc_state   state;          // Process state
-  int               pid;            // Process ID
-  struct proc*      parent;         // Parent process
-  void*             chan;           // If non-zero, sleeping on chan
-  int               killed;         // If non-zero, have been killed
-  struct file*      ofile[NOFILE];  // Open files
-  struct inode*     cwd;            // Current directory
-  struct context    context;        // Switch here to run process
-  struct trapframe* tf;             // Trap frame for the
-                                    // current interrupt
+  char* mem;                        // 进程内存的起始地址
+  uint  sz;                         // 进程内存的大小
+  char* kstack;                     // 该进程的
+                                    // 内核栈底地址
+  enum proc_state   state;          // 进程状态
+  int               pid;            // 进程 ID
+  struct proc*      parent;         // 父进程
+  void*             chan;           // 非零表示进程在 chan 上睡眠
+  int               killed;         // 非零表示进程已被标记为待终止
+  struct file*      ofile[NOFILE];  // 已打开的文件
+  struct inode*     cwd;            // 当前工作目录
+  struct context    context;        // 切换到此上下文以运行该进程
+  struct trapframe* tf;             // 当前中断对应的
+                                    // 陷阱帧
 };
 ````
 

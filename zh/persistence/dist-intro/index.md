@@ -37,7 +37,7 @@
 [图 47.1](#fig-47-1) 和[图 47.2](#fig-47-2) 展示了一个基于 UDP/IP 构建的简单客户端和服务器。客户端可以向服务器发送消息，然后服务器响应回复。用这么少的代码，你就拥有了开始构建分布式系统所需的一切！
 
 ````c:no-line-numbers
-// client code
+// 客户端代码
 int main(int argc, char* argv[]) {
   int                sd = UDP_Open(20000);
   struct sockaddr_in addr, addr2;
@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
 ````
 
 ````c:no-line-numbers
-// server code
+// 服务器端代码
 int main(int argc, char* argv[]) {
   int sd = UDP_Open(10000);
   assert(sd > -1);
@@ -89,8 +89,8 @@ int UDP_Open(int port) {
 
 int UDP_FillSockAddr(struct sockaddr_in* addr, char* hostName, int port) {
   bzero(addr, sizeof(struct sockaddr_in));
-  addr->sin_family = AF_INET;      // host byte order
-  addr->sin_port   = htons(port);  // short, network byte order
+  addr->sin_family = AF_INET;      // 主机字节序
+  addr->sin_port   = htons(port);  // 短整型，采用网络字节序
   struct in_addr* inAddr;
   struct hostent* hostEntry;
   if ((hostEntry = gethostbyname(hostName)) == NULL) { return -1; }

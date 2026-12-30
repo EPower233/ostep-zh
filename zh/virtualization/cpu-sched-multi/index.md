@@ -59,11 +59,11 @@ typedef struct __Node_t {
 } Node_t;
 
 int List_Pop() {
-  Node_t* tmp   = head;         // remember old head ...
-  int     value = head->value;  // ... and its value
-  head          = head->next;   // advance head to next pointer
-  free(tmp);                    // free old head
-  return value;                 // return value at head
+  Node_t* tmp   = head;         // 记下原头节点……
+  int     value = head->value;  // ……以及它的值
+  head          = head->next;   // 让 head 指向下一个节点
+  free(tmp);                    // 释放原头节点
+  return value;                 // 返回原头节点的值
 }
 ````
 

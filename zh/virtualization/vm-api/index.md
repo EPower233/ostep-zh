@@ -15,7 +15,7 @@
 
 ````c:no-line-numbers
 void func() {
-  int x;  // declares an integer on the stack
+  int x;  // 在栈上声明一个整型变量
   ...
 }
 ````
@@ -104,8 +104,8 @@ free(x);
 
 ````c:no-line-numbers
 char* src = "hello";
-char* dst;         // oops! unallocated
-strcpy(dst, src);  // segfault and die
+char* dst;         // 糟了！还没分配目标空间
+strcpy(dst, src);  // 触发段错误，程序终止
 ````
 
 > [!TIP] 提示：它编译过了或它运行了 ≠ 它对了
@@ -118,7 +118,7 @@ strcpy(dst, src);  // segfault and die
 ````c:no-line-numbers
 char* src = "hello";
 char* dst = (char*)malloc(strlen(src) + 1);
-strcpy(dst, src);  // work properly
+strcpy(dst, src);  // 正常运行
 ````
 
 或者你可以用 `strdup()`，让生活更加轻松。阅读 `strdup` 的 man 手册页，了解更多信息。
@@ -129,8 +129,8 @@ strcpy(dst, src);  // work properly
 
 ````c:no-line-numbers
 char* src = "hello";
-char* dst = (char*)malloc(strlen(src));  // too small!
-strcpy(dst, src);                        // work properly
+char* dst = (char*)malloc(strlen(src));  // 分配的空间太小了！
+strcpy(dst, src);                        // 看起来能正常运行
 ````
 
 奇怪的是，这个程序通常看起来会正确运行，这取决于如何实现 malloc 和许多其他细节。在某些情况下，当字符串拷贝执行时，它会在超过分配空间的末尾处写入一个字节，但在某些情况下，这是无害的，可能会覆盖不再使用的变量。在某些情况下，这些溢出可能具有令人难以置信的危害，实际上是系统中许多安全漏洞的来源 [[W06](#ref-w06)]。在其他情况下，malloc 库总是分配一些额外的空间，因此你的程序实际上不会在其他某个变量的值上涂写，并且工作得很好。还有一些情况下，该程序确实会发生故障和崩溃。因此，我们学到了另一个宝贵的教训：即使它正确运行过一次，也不意味着它是正确的。

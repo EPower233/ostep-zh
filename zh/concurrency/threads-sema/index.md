@@ -53,10 +53,10 @@ int sem_post(sem_t* s) {
 
 ````c:line-numbers=1
 sem_t m;
-sem_init(&m, 0, X);  // init to X; what should X be?
+sem_init(&m, 0, X);  // 初值设为 X，X 应该取多少？
 
 sem_wait(&m);
-// critical section here
+// 这里是临界区
 sem_post(&m);
 ````
 
@@ -134,16 +134,16 @@ sem_t s;
 
 void* child(void* arg) {
   printf("child\n");
-  sem_post(&s);  // signal here: child is done
+  sem_post(&s);  // 子线程已完成任务，在这里发出信号
   return NULL;
 }
 
 int main(int argc, char* argv[]) {
-  sem_init(&s, 0, X);  // what should X be?
+  sem_init(&s, 0, X);  // X 应该取多少？
   printf("parent: begin\n");
   pthread_t c;
   Pthread_create(&c, NULL, child, NULL);
-  sem_wait(&s);  // wait here for child
+  sem_wait(&s);  // 在这里等待子线程
   printf("parent: end\n");
   return 0;
 }
@@ -225,13 +225,13 @@ int fill = 0;
 int use  = 0;
 
 void put(int value) {
-  buffer[fill] = value;             // line f1
-  fill         = (fill + 1) % MAX;  // line f2
+  buffer[fill] = value;             // 第 f1 行
+  fill         = (fill + 1) % MAX;  // 第 f2 行
 }
 
 int get() {
-  int tmp = buffer[use];      // line g1
-  use     = (use + 1) % MAX;  // line g2
+  int tmp = buffer[use];      // 第 g1 行
+  use     = (use + 1) % MAX;  // 第 g2 行
   return tmp;
 }
 ````
@@ -245,26 +245,26 @@ sem_t full;
 void* producer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&empty);  // line P1
-    put(i);            // line P2
-    sem_post(&full);   // line P3
+    sem_wait(&empty);  // 第 P1 行
+    put(i);            // 第 P2 行
+    sem_post(&full);   // 第 P3 行
   }
 }
 
 void* consumer(void* arg) {
   int i, tmp = 0;
   while (tmp != -1) {
-    sem_wait(&full);   // line C1
-    tmp = get();       // line C2
-    sem_post(&empty);  // line C3
+    sem_wait(&full);   // 第 C1 行
+    tmp = get();       // 第 C2 行
+    sem_post(&empty);  // 第 C3 行
     printf("%d\n", tmp);
   }
 }
 
 int main(int argc, char* argv[]) {
   // ...
-  sem_init(&empty, 0, MAX);  // MAX buffers are empty to begin with...
-  sem_init(&full, 0, 0);     // ... and 0 are full
+  sem_init(&empty, 0, MAX);  // 起初有 MAX 个空缓冲区……
+  sem_init(&full, 0, 0);     // ……有 0 个已满的缓冲区
                              // ...
 }
 ````
@@ -297,31 +297,31 @@ sem_t mutex;
 void* producer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&mutex);  // line p0 (NEW LINE)
-    sem_wait(&empty);  // line p1
-    put(i);            // line p2
-    sem_post(&full);   // line p3
-    sem_post(&mutex);  // line p4 (NEW LINE)
+    sem_wait(&mutex);  // 第 p0 行（新增）
+    sem_wait(&empty);  // 第 p1 行
+    put(i);            // 第 p2 行
+    sem_post(&full);   // 第 p3 行
+    sem_post(&mutex);  // 第 p4 行（新增）
   }
 }
 
 void* consumer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&mutex);  // line c0 (NEW LINE)
-    sem_wait(&full);   // line c1
-    int tmp = get();   // line c2
-    sem_post(&empty);  // line c3
-    sem_post(&mutex);  // line c4 (NEW LINE)
+    sem_wait(&mutex);  // 第 c0 行（新增）
+    sem_wait(&full);   // 第 c1 行
+    int tmp = get();   // 第 c2 行
+    sem_post(&empty);  // 第 c3 行
+    sem_post(&mutex);  // 第 c4 行（新增）
     printf("%d\n", tmp);
   }
 }
 
 int main(int argc, char* argv[]) {
   // ...
-  sem_init(&empty, 0, MAX);  // MAX buffers are empty to begin with...
-  sem_init(&full, 0, 0);     // ... and 0 are full
-  sem_init(&mutex, 0, 1);    // mutex=1 because it is a lock (NEW LINE)
+  sem_init(&empty, 0, MAX);  // 起初有 MAX 个空缓冲区……
+  sem_init(&full, 0, 0);     // ……有 0 个已满的缓冲区
+  sem_init(&mutex, 0, 1);    // mutex 用作锁，初值为 1（新增）
   // ...
 }
 ````
@@ -350,31 +350,31 @@ sem_t mutex;
 void* producer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&empty);  // line p1
-    sem_wait(&mutex);  // line p1.5 (MOVED MUTEX HERE...)
-    put(i);            // line p2
-    sem_post(&mutex);  // line p2.5 (... AND HERE)
-    sem_post(&full);   // line p3
+    sem_wait(&empty);  // 第 p1 行
+    sem_wait(&mutex);  // 第 p1.5 行（将加锁移到这里……）
+    put(i);            // 第 p2 行
+    sem_post(&mutex);  // 第 p2.5 行（……将解锁移到这里）
+    sem_post(&full);   // 第 p3 行
   }
 }
 
 void* consumer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&full);   // line c1
-    sem_wait(&mutex);  // line c1.5 (MOVED MUTEX HERE...)
-    int tmp = get();   // line c2
-    sem_post(&mutex);  // line c2.5 (... AND HERE)
-    sem_post(&empty);  // line c3
+    sem_wait(&full);   // 第 c1 行
+    sem_wait(&mutex);  // 第 c1.5 行（将加锁移到这里……）
+    int tmp = get();   // 第 c2 行
+    sem_post(&mutex);  // 第 c2.5 行（……将解锁移到这里）
+    sem_post(&empty);  // 第 c3 行
     printf("%d\n", tmp);
   }
 }
 
 int main(int argc, char* argv[]) {
   // ...
-  sem_init(&empty, 0, MAX);  // MAX buffers are empty to begin with...
-  sem_init(&full, 0, 0);     // ... and 0 are full
-  sem_init(&mutex, 0, 1);    // mutex=1 because it is a lock
+  sem_init(&empty, 0, MAX);  // 起初有 MAX 个空缓冲区……
+  sem_init(&full, 0, 0);     // ……有 0 个已满的缓冲区
+  sem_init(&mutex, 0, 1);    // mutex 用作锁，初值为 1
                              // ...
 }
 ````
@@ -389,9 +389,9 @@ int main(int argc, char* argv[]) {
 
 ````c:line-numbers=1
 typedef struct _rwlock_t {
-  sem_t lock;       // binary semaphore (basic lock)
-  sem_t writelock;  // used to allow ONE writer or MANY readers
-  int   readers;    // count of readers reading in critical section
+  sem_t lock;       // 二值信号量（基本锁）
+  sem_t writelock;  // 允许一个写者独占或多个读者共享
+  int   readers;    // 正在临界区内读取数据的读者数
 } rwlock_t;
 
 void rwlock_init(rwlock_t* rw) {
@@ -404,7 +404,7 @@ void rwlock_acquire_readlock(rwlock_t* rw) {
   sem_wait(&rw->lock);
   rw->readers++;
   if (rw->readers == 1)
-    sem_wait(&rw->writelock);  // first reader acquires writelock
+    sem_wait(&rw->writelock);  // 第一个读者获取写锁
   sem_post(&rw->lock);
 }
 
@@ -412,7 +412,7 @@ void rwlock_release_readlock(rwlock_t* rw) {
   sem_wait(&rw->lock);
   rw->readers--;
   if (rw->readers == 0)
-    sem_post(&rw->writelock);  // last reader releases writelock
+    sem_post(&rw->writelock);  // 最后一个读者释放写锁
   sem_post(&rw->lock);
 }
 
@@ -531,7 +531,7 @@ typedef struct __Zem_t {
   pthread_mutex_t lock;
 } Zem_t;
 
-// only one thread can call this
+// 只能由一个线程调用此函数
 void Zem_init(Zem_t* s, int value) {
   s->value = value;
   Cond_init(&s->cond);

@@ -50,26 +50,47 @@ function program(input) {
   return { key: JSON.stringify(words), comments:comments.join('\n'), count:words.length }
 }
 
-function assembly(input) {
-  const comments=[]
-  const lines=[]
+// Line-oriented languages: keep operands, line boundaries, and quoted
+// values intact. A hash without a leading space may be an immediate.
+function annotatedLines(input,lang) {
+  const comments=[], lines=[]
+  const asm=/^(?:asm|risc-?v)$/.test(lang)
+  const hash=/^(?:asm|makefile|console|bash|sh|python)$/.test(lang)
+  const slash=!/^(?:makefile|bash|sh|python)$/.test(lang)
   for (const line of input.split('\n')) {
-    // Do not interpret the contents of quoted data as instructions.
-    if (/["'\\]/.test(line)) return
-    const at=line.indexOf('//')
-    const source=at<0?line:line.slice(0,at)
-    if (at>=0) comments.push(line.slice(at))
-    const normalized=source.trim().replace(/[ \t]+/g,' ').replace(/ *, */g,',')
-    if (normalized) lines.push(normalized)
+    let at=-1, quote=''
+    for(let i=0;i<line.length;i++){
+      const c=line[i]
+      if(c==='\\'){++i;continue}
+      if(quote){if(c===quote)quote='';continue}
+      if(c==='"'||c==="'"&&lang!=='verilog'){quote=c;continue}
+      if (i && !/[ \t]/.test(line[i-1])) continue
+      if (slash && line.startsWith('//',i) ||
+          hash && c==='#' && !/^#(?:include|define|if|endif|!|\d)/.test(line.slice(i)) ||
+          lang==='asm' && c===';' && /\s/.test(line[i+1]||'')){
+        at=i
+        break
+      }
+    }
+    if(quote) return
+    const code=(at<0?line:line.slice(0,at)).trimEnd()
+    if(at>=0)comments.push(line.slice(at))
+    if(!code)continue
+    lines.push(asm && !/['"\\]/.test(code)
+      ?code.trim().replace(/[ \t]+/g,' ').replace(/ *, */g,',')
+      :code)
   }
-  return {key:lines.join('\n'), comments:comments.join('\n'), count:lines.length}
+  return {key:JSON.stringify(lines),comments:comments.join('\n'),count:lines.length}
 }
 
 // Printed pseudocode uses explicit comment spans, end-of-line //, or a trailing
 // brace-delimited note. Keep the complete remaining markup, indentation and math.
 function pseudocode(markup) {
   const comments = []
-  const key = markup.replace(/<span class="comment">[^\n]*|(?<=^|[ \t])\/\/[^\n]*|\{[^{}\n]+\}(?=[ \t]*(?:\n|$|\bthen\b))/gm, note => {
+  const key = markup.replace(/<span class="comment">(?:[^<]|<(?!\/?span\b)[^>]*>)*<\/span>/g, note => {
+    comments.push(text(note))
+    return ''
+  }).replace(/<span class="comment">[^\n]*|(?<=^|[ \t])\/\/[^\n]*|\{[^{}\n]+\}(?=[ \t]*(?:\n|$|\bthen\b))/gm, note => {
     // A set literal such as {i, j} is part of the algorithm. Brace notes may
     // also sit between a conditional and its "then" on the same printed line.
     if (note.startsWith('{') && !/\p{Script=Han}|[A-Za-z]{2}/u.test(text(note))) return note
@@ -82,6 +103,15 @@ function pseudocode(markup) {
 export function compareListings(lang, left, right) {
   if (left === right) return 'same'
   const a = text(left), b = text(right)
+  // Some listings print annotations in a margin without a comment
+  // delimiter. Match only the known labels, on identical lines, in context.
+  if (/^(?:console|asm|c)$/.test(lang)) {
+    const normalize=(s)=>s.replace(/^(?:Read-only code segment|只读代码段)$/gm,'<READONLY>')
+      .replace(/^(?:Read\/write data segment|可读写数据段)$/gm,'<READWRITE>')
+      .replace(/(R_X86_64_(?:32|PC32)\s+[\w-]+[ \t]+)(?:Relocation entry|重定位条目)$/gm,'$1<RELOC>')
+      .replace(/(:\s+)(?:Body of switch statement omitted|\/\* 此处省略 switch 语句体 \*\/)$/gm,'$1<OMITTED>')
+    if (a!==b && normalize(a)===normalize(b) && /\p{Script=Han}/u.test(a) && !/\p{Script=Han}/u.test(b)) return 'comments'
+  }
   let z, e
   if (lang === 'algorithm') {
     z = pseudocode(left)
@@ -89,14 +119,14 @@ export function compareListings(lang, left, right) {
   } else {
     if (a === b) return 'format'
     const parse = /^(?:cpp|c\+\+|c|hcl)$/.test(lang) ? program
-      : /^(?:asm|risc-?v)$/.test(lang) ? assembly : null
+      : /^(?:asm|risc-?v|verilog|text|console|makefile|bash|sh|python|java)$/.test(lang) ? v=>annotatedLines(v,lang) : null
     if (!parse) return
     z = parse(a)
     e = parse(b)
   }
   if (!z?.count || z.key !== e?.key) return
   if (z.comments.replace(/\s/g,'') === e.comments.replace(/\s/g,'')) return 'format'
-  if (/\p{Script=Han}/u.test(z.comments) && /[A-Za-z]{2}/.test(e.comments) &&
+  if (/[A-Za-z]{2}/.test(e.comments) && /\p{Script=Han}/u.test(z.comments) &&
       !/\p{Script=Han}/u.test(e.comments)) return 'comments'
   // Differences such as a missing or untranslated note remain accessible
   // under the actual edition name. Do not promise a translation we lack.

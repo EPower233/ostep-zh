@@ -1,0 +1,41 @@
+/* Keep a single plate centered above its original bilingual caption row. */
+.vp-doc .reading-text figure[data-shared-plate] {
+  text-align: center;
+  break-inside: avoid;
+}
+.vp-doc .reading-text figure[data-shared-plate] > .plate-language {
+  display: none;
+}
+html[data-book-language="en"] .vp-doc .reading-text figure[data-shared-plate] > figcaption[lang="zh-CN"] {
+  display: none;
+}
+@media screen {
+  .vp-doc .reading-text figure[data-shared-plate] > img[data-fluid-plate] {
+    width: clamp(calc(1.12 * var(--plate-em)), var(--plate-fit), calc(1.48 * var(--plate-em)));
+    max-width: 100%;
+    height: auto;
+  }
+  .vp-doc .reading-text figure[data-shared-plate] > img[data-fluid-plate][data-plate="tall"] {
+    width: min(100%, calc(1.12 * var(--plate-em)));
+  }
+  html[data-book-language="bi"] .vp-doc .reading-text figure[data-shared-plate] > .plate-language:not([hidden]) {
+    display: block;
+    margin: .4em auto 0;
+    min-height: 30px;
+    padding: .24em .65em;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 5px;
+    color: var(--vp-c-text-2);
+    background-color: var(--vp-c-bg-soft);
+    font: 500 .8rem/1.4 var(--vp-font-family-base, sans-serif);
+    cursor: pointer;
+  }
+  html[data-book-language="bi"] .vp-doc .reading-text figure[data-shared-plate] > .plate-language:is(:hover, :focus-visible) {
+    color: var(--vp-c-brand-1);
+    border-color: currentColor;
+  }
+  .vp-doc .reading-text figure[data-shared-plate] > .plate-language:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}

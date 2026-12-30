@@ -135,15 +135,15 @@ int get(counter_t* c) {
 
 ````c:line-numbers=1
 typedef struct __counter_t {
-  int             global;          // global count
-  pthread_mutex_t glock;           // global lock
-  int             local[NUMCPUS];  // local count (per cpu)
-  pthread_mutex_t llock[NUMCPUS];  // ... and locks
-  int             threshold;       // update frequency
+  int             global;          // 全局计数
+  pthread_mutex_t glock;           // 全局锁
+  int             local[NUMCPUS];  // 局部计数（每个 CPU 一个）
+  pthread_mutex_t llock[NUMCPUS];  // 各自对应的局部锁
+  int             threshold;       // 更新全局计数的阈值
 } counter_t;
 
-// init: record threshold, init locks, init values
-//       of all local counts and global count
+// init 记录阈值，初始化所有锁、
+//       所有局部计数和全局计数
 void init(counter_t* c, int threshold) {
   c->threshold = threshold;
 
@@ -157,14 +157,14 @@ void init(counter_t* c, int threshold) {
   }
 }
 
-// update: usually, just grab local lock and update local amount
-//        once local count has risen by 'threshold', grab global
-//        lock and transfer local values to it
+// update 通常只需获取局部锁并更新局部计数
+//        一旦局部计数达到阈值 threshold，就获取全局锁，
+//        将局部计数累加到全局计数中
 void update(counter_t* c, int threadID, int amt) {
   int cpu = threadID % NUMCPUS;
   pthread_mutex_lock(&c->llock[cpu]);
-  c->local[cpu] += amt;                 // assumes amt > 0
-  if (c->local[cpu] >= c->threshold) {  // transfer to global
+  c->local[cpu] += amt;                 // 假设 amt > 0
+  if (c->local[cpu] >= c->threshold) {  // 累加到全局计数
     pthread_mutex_lock(&c->glock);
     c->global += c->local[cpu];
     pthread_mutex_unlock(&c->glock);
@@ -173,12 +173,12 @@ void update(counter_t* c, int threadID, int amt) {
   pthread_mutex_unlock(&c->llock[cpu]);
 }
 
-// get: just return global amount (which may not be perfect)
+// get 只返回全局计数（可能不精确）
 int get(counter_t* c) {
   pthread_mutex_lock(&c->glock);
   int val = c->global;
   pthread_mutex_unlock(&c->glock);
-  return val;  // only approximate!
+  return val;  // 只是近似值！
 }
 ````
 
@@ -189,13 +189,13 @@ int get(counter_t* c) {
 接下来看一个更复杂的数据结构，链表。同样，我们从一个基础实现开始。简单起见，我们只关注链表的并发插入和查找操作，删除等其他操作就交给读者了。[图 29.6](#fig-29-6) 展示了这个基本数据结构的代码。
 
 ````c:line-numbers=1
-// basic node structure
+// 节点的基本结构
 typedef struct __node_t {
   int              key;
   struct __node_t* next;
 } node_t;
 
-// basic list structure (one used per list)
+// 链表的基本结构（每个链表用一个）
 typedef struct __list_t {
   node_t*         head;
   pthread_mutex_t lock;
@@ -212,13 +212,13 @@ int List_Insert(list_t* L, int key) {
   if (new == NULL) {
     perror("malloc");
     pthread_mutex_unlock(&L->lock);
-    return -1;  // fail
+    return -1;  // 失败
   }
   new->key  = key;
   new->next = L->head;
   L->head   = new;
   pthread_mutex_unlock(&L->lock);
-  return 0;  // success
+  return 0;  // 成功
 }
 
 int List_Lookup(list_t* L, int key) {
@@ -227,12 +227,12 @@ int List_Lookup(list_t* L, int key) {
   while (curr) {
     if (curr->key == key) {
       pthread_mutex_unlock(&L->lock);
-      return 0;  // success
+      return 0;  // 成功
     }
     curr = curr->next;
   }
   pthread_mutex_unlock(&L->lock);
-  return -1;  // failure
+  return -1;  // 失败
 }
 ````
 
@@ -255,7 +255,7 @@ void List_Init(list_t* L) {
 }
 
 int List_Insert(list_t* L, int key) {
-  // synchronization not needed
+  // 这里无需同步
   node_t* new = malloc(sizeof(node_t));
   if (new == NULL) {
     perror("malloc");
@@ -263,12 +263,12 @@ int List_Insert(list_t* L, int key) {
   }
   new->key = key;
 
-  // just lock critical section
+  // 只对临界区加锁
   pthread_mutex_lock(&L->lock);
   new->next = L->head;
   L->head   = new;
   pthread_mutex_unlock(&L->lock);
-  return 0;  // success
+  return 0;  // 成功
 }
 
 int List_Lookup(list_t* L, int key) {
@@ -283,7 +283,7 @@ int List_Lookup(list_t* L, int key) {
     curr = curr->next;
   }
   pthread_mutex_unlock(&L->lock);
-  return rv;  // now both success and failure
+  return rv;  // 成功和失败都从这里返回
 }
 ````
 
@@ -348,7 +348,7 @@ int Queue_Dequeue(queue_t* q, int* value) {
   node_t* newHead = tmp->next;
   if (newHead == NULL) {
     pthread_mutex_unlock(&q->headLock);
-    return -1;  // queue was empty
+    return -1;  // 队列为空
   }
   *value  = newHead->value;
   q->head = newHead;

@@ -28,7 +28,7 @@ int pthread_create(pthread_t*            thread,
 如果这个函数需要一个整数参数，而不是一个 void 指针，那么声明看起来像这样：
 
 ````c:no-line-numbers
-int pthread_create(...,  // first two args are the same
+int pthread_create(...,  // 前两个参数不变
                    void* (*start_routine)(int),
                    int arg);
 ````
@@ -36,7 +36,7 @@ int pthread_create(...,  // first two args are the same
 如果函数接受 void 指针作为参数，但返回一个整数，函数声明会变成：
 
 ````c:no-line-numbers
-int pthread_create(...,  // first two args are the same
+int pthread_create(...,  // 前两个参数不变
                    int (*start_routine)(void*),
                    void* arg);
 ````
@@ -153,7 +153,7 @@ int main(int argc, char* argv[]) {
 void* mythread(void* arg) {
   myarg_t* m = (myarg_t*)arg;
   printf("%d %d\n", m->a, m->b);
-  myret_t r;  // ALLOCATED ON STACK: BAD!
+  myret_t r;  // 危险！r 在栈上，不能返回它的地址
   r.x = 1;
   r.y = 2;
   return (void*)&r;
@@ -180,7 +180,7 @@ int pthread_mutex_unlock(pthread_mutex_t* mutex);
 ````c:no-line-numbers
 pthread_mutex_t lock;
 pthread_mutex_lock(&lock);
-x = x + 1;  // or whatever your critical section is
+x = x + 1;  // 也可以换成你自己的临界区代码
 pthread_mutex_unlock(&lock);
 ````
 
@@ -198,7 +198,7 @@ pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
 ````c:no-line-numbers
 int rc = pthread_mutex_init(&lock, NULL);
-assert(rc == 0);  // always check success!
+assert(rc == 0);  // 务必检查操作是否成功！
 ````
 
 此函数的第一个参数是锁本身的地址，而第二个参数是一组可选属性。请你自己去详细了解这些属性。传入 `NULL` 就是使用默认值。无论哪种方式都有效，但我们通常使用动态（后者）方法。请注意，当你用完锁时，还应该相应地调用 `pthread_mutex_destroy()`，所有细节请参阅手册。
@@ -206,8 +206,8 @@ assert(rc == 0);  // always check success!
 上述代码的第二个问题是在调用获取锁和释放锁时没有检查错误代码。就像 UNIX 系统中调用的任何库函数一样，这些函数也可能会失败！如果你的代码没有正确地检查错误代码，失败将会静静地发生，在这种情况下，可能会允许多个线程进入临界区。至少要使用包装的函数，它对函数成功加上断言（见[图 27.4](#fig-27-4)）。更复杂的（非玩具）程序，在出现问题时不能简单地退出，应该检查失败并在获取锁或释放锁未成功时执行适当的操作。
 
 ````c:no-line-numbers
-// Use this to keep your code clean but check for failures
-// Only use if exiting program is OK upon failure
+// 封装错误检查，让调用代码保持简洁
+// 仅在允许程序出错时退出的场合使用
 void Pthread_mutex_lock(pthread_mutex_t* mutex) {
   int rc = pthread_mutex_lock(mutex);
   assert(rc == 0);
@@ -266,7 +266,7 @@ Pthread_mutex_unlock(&lock);
 请注意，有时候线程之间不用条件变量和锁，用一个标记变量会看起来很简单，很吸引人。例如，我们可以重写上面的等待代码，像这样：
 
 ````c:no-line-numbers
-while (ready == 0);  // spin
+while (ready == 0);  // 自旋等待
 ````
 
 相关的发信号代码看起来像这样：
