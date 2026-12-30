@@ -138,7 +138,13 @@ html[data-book-language="bi"] .reading-text .book-interleaved > .book-both {
 html[data-book-language="bi"] .reading-text .book-interleaved > .book-both > .book-listing {
   margin-block:.25em;
 }
-html[data-book-language="bi"] .reading-text .book-interleaved > [lang]:not(:has(+ [lang])):not([lang] + [lang]) {
+/* Only an adjacent zh/en pair occupies two columns. A one-edition
+   heading, tip or caption cannot consume the next paragraph's grid cell. */
+html[data-book-language="bi"] .vp-doc .reading-text .book-row > .book-both:has(> .book-twin.book-interleaved) {
+  max-width:100%;
+}
+html[data-book-language="bi"] .reading-text .book-interleaved > [lang="zh-CN"]:not(:has(+ [lang="en"])),
+html[data-book-language="bi"] .reading-text .book-interleaved > [lang="en"]:not([lang="zh-CN"] + [lang="en"]) {
   grid-column:1/-1;
 }
 .vp-doc .reading-text .book-both:has(> .book-interleaved) {width:100%}
