@@ -39,15 +39,13 @@
 ````c:no-line-numbers
 // client code
 int main(int argc, char* argv[]) {
-  int sd = UDP_Open(20000);
+  int                sd = UDP_Open(20000);
   struct sockaddr_in addr, addr2;
-  int rc = UDP_FillSockAddr(&addr, "machine.cs.wisc.edu", 10000);
-  char message[BUFFER_SIZE];
+  int                rc = UDP_FillSockAddr(&addr, "machine.cs.wisc.edu", 10000);
+  char               message[BUFFER_SIZE];
   sprintf(message, "hello world");
   rc = UDP_Write(sd, &addr, message, BUFFER_SIZE);
-  if (rc > 0) {
-    rc = UDP_Read(sd, &addr2, message, BUFFER_SIZE);
-  }
+  if (rc > 0) { rc = UDP_Read(sd, &addr2, message, BUFFER_SIZE); }
   return 0;
 }
 ````
@@ -59,8 +57,8 @@ int main(int argc, char* argv[]) {
   assert(sd > -1);
   while (1) {
     struct sockaddr_in s;
-    char buffer[BUFFER_SIZE];
-    int rc = UDP_Read(sd, &s, buffer, BUFFER_SIZE);
+    char               buffer[BUFFER_SIZE];
+    int                rc = UDP_Read(sd, &s, buffer, BUFFER_SIZE);
     if (rc > 0) {
       char reply[BUFFER_SIZE];
       sprintf(reply, "reply");
@@ -76,13 +74,11 @@ int main(int argc, char* argv[]) {
 ````c:no-line-numbers
 int UDP_Open(int port) {
   int sd;
-  if ((sd = socket(AF_INET, SOCK_DGRAM, 0)) == -1) {
-    return -1;
-  }
+  if ((sd = socket(AF_INET, SOCK_DGRAM, 0)) == -1) { return -1; }
   struct sockaddr_in myaddr;
   bzero(&myaddr, sizeof(myaddr));
-  myaddr.sin_family = AF_INET;
-  myaddr.sin_port = htons(port);
+  myaddr.sin_family      = AF_INET;
+  myaddr.sin_port        = htons(port);
   myaddr.sin_addr.s_addr = INADDR_ANY;
   if (bind(sd, (struct sockaddr*)&myaddr, sizeof(myaddr)) == -1) {
     close(sd);
@@ -94,13 +90,11 @@ int UDP_Open(int port) {
 int UDP_FillSockAddr(struct sockaddr_in* addr, char* hostName, int port) {
   bzero(addr, sizeof(struct sockaddr_in));
   addr->sin_family = AF_INET;      // host byte order
-  addr->sin_port = htons(port);  // short, network byte order
+  addr->sin_port   = htons(port);  // short, network byte order
   struct in_addr* inAddr;
   struct hostent* hostEntry;
-  if ((hostEntry = gethostbyname(hostName)) == NULL) {
-    return -1;
-  }
-  inAddr = (struct in_addr*)hostEntry->h_addr;
+  if ((hostEntry = gethostbyname(hostName)) == NULL) { return -1; }
+  inAddr         = (struct in_addr*)hostEntry->h_addr;
   addr->sin_addr = *inAddr;
   return 0;
 }

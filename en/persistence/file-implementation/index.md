@@ -116,7 +116,7 @@ Each inode is implicitly referred to by a number (called the i-number), which we
 To read inode number 32, the file system would first calculate the offset into the inode region ($32 \cdot \text{sizeof(inode)}$ or 8192), add it to the start address of the inode table on disk (`inodeStartAddr` = 12KB), and thus arrive upon the correct byte address of the desired block of inodes: 20KB. Recall that disks are not byte addressable, but rather consist of a large number of addressable sectors, usually 512 bytes. Thus, to fetch the block of inodes that contains inode 32, the file system would issue a read to sector $\frac{20 \times 1024}{512}$, or 40, to fetch the desired inode block. More generally, the sector address `sector` of the inode block can be calculated as follows:
 
 ````c:no-line-numbers
-blk = (inumber * sizeof(inode_t)) / blockSize;
+blk    = (inumber * sizeof(inode_t)) / blockSize;
 sector = ((blk * blockSize) + inodeStartAddr) / sectorSize;
 ````
 

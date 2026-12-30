@@ -111,7 +111,7 @@
 要读取 inode 号 32，文件系统首先会计算 inode 区域的偏移量（32×inode 的大小，即 8192），将它加上磁盘 inode 表的起始地址（`inodeStartAddr` = 12KB），从而得到希望的 inode 块的正确字节地址：20KB。回想一下，磁盘不是按字节可寻址的，而是由大量可寻址扇区组成，通常是 512 字节。因此，为了获取包含索引节点 32 的索引节点块，文件系统将向节点（即 40）发出一个读取请求，取得期望的 inode 块。更一般地说，inode 块的扇区地址 `iaddr` 可以计算如下：
 
 ````c:no-line-numbers
-blk = (inumber * sizeof(inode_t)) / blockSize;
+blk    = (inumber * sizeof(inode_t)) / blockSize;
 sector = ((blk * blockSize) + inodeStartAddr) / sectorSize;
 ````
 

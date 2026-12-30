@@ -276,6 +276,7 @@ function article(root, base, source, env, out, pageInfo, isDual, quiz) {
   source=listings(source)
   const { slices, toc } = partsOf(source, !!out)
   const page = rel.replace(/\.md$/, '.html')
+  const openChapter = pageInfo.lang === 'en' ? 'Open full chapter' : '打开完整章节'
   let chunks = ''
   const log = []
   for (let i = 0; i < slices.length; i++) {
@@ -296,14 +297,15 @@ function article(root, base, source, env, out, pageInfo, isDual, quiz) {
     const file = identity(html) + '.txt'
     write(join(out, 'parts', file), html)
     const spec = [i, file, ids]
-    chunks += `<section class="book-part book-pending" data-piece="${i}" data-book-part="${escape(JSON.stringify(spec))}" style="--est-wide:${wide}px;--est-mobile:${narrow}px"><div class="book-wait" aria-live="polite"><a class="book-load" href="${escape(base + 'print/' + page)}" target="_self">打开完整章节</a></div></section>\n`
+    chunks += `<section class="book-part book-pending" data-piece="${i}" data-book-part="${escape(JSON.stringify(spec))}" style="--est-wide:${wide}px;--est-mobile:${narrow}px"><div class="book-wait" aria-live="polite"><a class="book-load" href="${escape(base + 'print/' + page)}" target="_self">${openChapter}</a></div></section>\n`
     log.push([bytes(html), ids.length, wide])
   }
   if (out) {
     const full = staticHtml(source, base)
+    const lang = pageInfo.lang === 'en' ? 'en' : 'zh-CN'
     write(
       join(out, 'full', page),
-      `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${escape(env.frontmatter?.title || env.title || '')}</title></head><body><main><div class="vp-doc"><div class="reading-text" data-reading="${escape(rel)}">${full}</div></div></main></body></html>`
+      `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${escape(env.frontmatter?.title || env.title || '')}</title></head><body><main><div class="vp-doc"><div class="reading-text" data-reading="${escape(rel)}" data-lang="${pageInfo.lang}" data-parallel="${isDual ? 1 : 0}">${full}</div></div></main></body></html>`
     )
     write(
       join(out, 'checks', page + '.json'),

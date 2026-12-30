@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, watch, ref } from 'vue'
 import { shelfTools } from './reading-marks'
 import settings from '../book-settings.json'
+import { useBookUI } from './book-ui'
+import LanguageSwitch from './LanguageSwitch.vue'
 import lists from './contents.json'
 
 const { last, marks, open, visit, clear } = inject(shelfTools)!
+const { book, author, tr, titleFor, label, groupFor, english, language, choose: switchMode }=useBookUI()
+const count = (n:number) => tr(n+' 节', n+(n===1?' section':' sections'))
+const chapter = (c:typeof lists[number]['chapters'][number]) => groupFor(c.items[0].link,c.name)
 const active = ref(0)
 const contents = computed(() => lists[active.value])
 const href = (path:string) => withBase(path.endsWith('/') ? path : path+'.html')
@@ -23,66 +28,68 @@ const total = computed(() => contents.value.chapters.reduce((n,c)=>n+c.items.len
 function choose(i:number) {
   active.value=i
   if (['zh','en'].includes(contents.value.key)) {
-    try { localStorage.setItem(settings.slug+':language',contents.value.key) } catch {}
-    document.documentElement.dataset.bookLanguage=contents.value.key
+    switchMode(contents.value.key)
   }
 }
-onMounted(()=>{
-  if (lists.some(l=>l.key==='en') && document.documentElement.dataset.bookLanguage==='en')
-    active.value=lists.findIndex(l=>l.key==='en')
-})
+watch(english, en=>{
+  const i=lists.findIndex(l=>l.key===(en?'en':'zh'))
+  if (i>=0) active.value=i
+},{immediate:true})
 </script>
 
 <template>
   <main class="shelf">
     <header>
       <div>
-        <h1>{{ settings.fullTitle }}</h1>
-        <p class="original" v-if="settings.subtitle && settings.subtitle!==settings.fullTitle" lang="en">{{ settings.subtitle }}</p>
+        <h1>{{ book }}</h1>
+        <p class="original" v-if="!english && settings.subtitle && settings.subtitle!==settings.fullTitle" lang="en">{{ settings.subtitle }}</p>
       </div>
-      <p class="author">{{ settings.author }}</p>
+      <p class="author">{{ author }}</p>
     </header>
     <div class="opening">
-      <section class="front" aria-label="阅读入口">
-        <a id="book-cover" class="cover" v-if="settings.cover" :href="begin" aria-label="开始阅读">
-          <img :src="withBase(settings.cover)" :alt="settings.fullTitle+' 封面'" fetchpriority="high" />
+      <section class="front" :aria-label="tr('阅读入口','Reading options')">
+        <a id="book-cover" class="cover" v-if="settings.cover" :href="begin" :aria-label="tr('开始阅读','Start reading')">
+          <img :src="withBase(settings.cover)" :alt="book+tr(' 封面',' cover')" fetchpriority="high" />
         </a>
         <div class="access">
-          <a :href="begin" class="begin">开始阅读 <span aria-hidden="true">→</span></a>
-          <button type="button" @click="open($event)">书签与笔记<span v-if="marks.length"> ({{ marks.length }})</span></button>
+          <a :href="begin" class="begin">{{ tr('开始阅读','Start reading') }} <span aria-hidden="true">→</span></a>
+          <button type="button" @click="open($event)">{{ tr('书签与笔记','Bookmarks and notes') }}<span v-if="marks.length"> ({{ marks.length }})</span></button>
         </div>
         <div class="resume" v-if="last">
-          <button class="again" @click="visit(last)"><span>继续阅读</span>{{ last.title }}<small>{{ last.label }}</small></button>
-          <button @click="clear" class="clear">清除进度</button>
+          <button class="again" @click="visit(last)"><span>{{ tr('继续阅读','Resume reading') }}</span>{{ titleFor(last.page,last.title) }}<small>{{ last.label }}</small></button>
+          <button @click="clear" class="clear">{{ tr('清除进度','Clear progress') }}</button>
         </div>
       </section>
-      <nav aria-label="全书目录">
+      <LanguageSwitch class="shelf-switch" compact v-if="settings.type==='blocks'" :active="language" @choose="switchMode" />
+      <nav :aria-label="tr('全书目录','Table of contents')">
         <div class="toc-top">
-          <h2>目录 <small>{{ total }} 节</small></h2>
-          <div v-if="lists.length>1" role="group" aria-label="选择目录">
-            <button v-for="(list,i) in lists" :key="list.key" @click="choose(i)" :aria-pressed="i===active">{{ list.title }}</button>
+          <h2>{{ tr('目录','Contents') }} <small>{{ count(total) }}</small></h2>
+          <div v-if="lists.length>1" role="group" :aria-label="tr('选择目录','Choose contents')">
+            <button v-for="(list,i) in lists" :key="list.key" @click="choose(i)" :aria-pressed="i===active">{{ list.key==='zh' ? '中文' : label(list.title) }}</button>
           </div>
         </div>
         <details v-for="c in contents.chapters" :key="contents.key+c.items[0].link">
           <summary>
-            <span><em v-if="/^第\s*\d+\s*章\s*[·、]?\s*\S/.test(c.name)">{{c.name.match(/^第\s*\d+\s*章/)?.[0]}}</em>{{c.name.replace(/^第\s*\d+\s*章\s*[·、]?\s*/,'') || c.name}}</span>
-            <small>{{ c.items.length }} 节</small>
+            <span><em v-if="/^第\s*\d+\s*章\s*[·、]?\s*\S/.test(chapter(c))">{{chapter(c).match(/^第\s*\d+\s*章/)?.[0]}}</em>{{chapter(c).replace(/^第\s*\d+\s*章\s*[·、]?\s*/,'') || chapter(c)}}</span>
+            <small>{{ count(c.items.length) }}</small>
           </summary>
           <ul>
-            <li v-for="item in c.items" :key="item.link"><a :href="href(item.link)">{{ item.text }}</a></li>
+            <li v-for="item in c.items" :key="item.link"><a :href="href(item.link)">{{ titleFor(item.link, item.text) }}</a></li>
           </ul>
         </details>
       </nav>
     </div>
     <footer>
-      <a v-if="settings.shelf" :href="settings.shelf">全部书籍</a>
-      <a v-if="settings.type==='blocks'" :href="withBase('/proof/index.html')">版本与校对说明</a>
+      <a v-if="settings.shelf" :href="settings.shelf">{{ tr('全部书籍','All books') }}</a>
+      <a v-if="settings.type==='blocks'" :href="withBase('/proof/index.html')+'?lang='+language">{{ tr('版本与校对说明','Edition notes') }}</a>
       <a v-if="settings.github" :href="settings.github" target="_blank" rel="noopener">GitHub ↗</a>
     </footer>
   </main>
 </template>
 
 <style scoped>
+.shelf-switch { display:none }
+footer { flex-wrap:wrap }
 .shelf {
   --serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
   --accent: #8d432e;
@@ -130,6 +137,11 @@ summary:hover { color:var(--vp-c-brand-1) }
 ul { padding:0 0 15px 1.1em; font-size:.95rem }
 li a { display:inline-block; padding:5px 0 }
 footer { padding:19px 0 24px; font-size:.89rem; border-top:1px solid currentColor }
+@media(max-width:959px) {
+  .shelf-switch { display:inline-flex; margin:0 auto 16px; grid-column:1/-1 }
+  .opening:has(.shelf-switch) { row-gap:12px }
+  .opening .shelf-switch { grid-row:1 }
+}
 @media(max-width:720px) {
   .shelf { padding-inline:20px }
   header { display:block }

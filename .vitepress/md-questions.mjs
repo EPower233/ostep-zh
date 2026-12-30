@@ -4,6 +4,23 @@ const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('"', '
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const fragment = locator => locator.split('|', 1)[0]
 
+// Localize only generated controls. The manuscript's own links and their
+// original wording stay intact inside their respective language columns.
+const linkLabels = new Map([
+  ['查看答案', ['查看答案', 'View answer']], ['查看自测答案', ['查看自测答案', 'View answer']],
+  ['返回自测题', ['返回自测题', 'Back to check']], ['返回原题', ['返回原题', 'Back to question']],
+  ['View answer', ['查看答案', 'View answer']], ['Collected answers', ['答案汇总', 'Collected answers']],
+  ['Back to check', ['返回自测题', 'Back to check']], ['Back to problem', ['返回原题', 'Back to problem']],
+  ['Back to question', ['返回原题', 'Back to question']]
+])
+function linkText(title, number) {
+  const suffix = number ? ' ' + escape(number) : ''
+  const labels = linkLabels.get(title)
+  if (!labels) return escape(title) + suffix
+  return '<span class="book-local-zh" lang="zh-CN">' + escape(labels[0]) + suffix + '</span>' +
+    '<span class="book-local-en" lang="en">' + escape(labels[1]) + suffix + '</span>'
+}
+
 function url(base, path, loc) {
   const slug = path.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
   return base + slug.split('/').map(part => encodeURIComponent(part).replaceAll('%2B', '+')).join('/') +
@@ -194,8 +211,7 @@ export function questionsFor(page, rows, all, base) {
     for (const [title, target, anchor] of links) {
       const href = url(base, target, anchor)
       if (markLink(html, at, matches[i + 1]?.at ?? html.length, href, id, edits, target === page.path)) continue
-      added.push('<a class="book-ref" href="' + escape(href) + '">' +
-        escape(title) + (number ? ' ' + escape(number) : '') + '</a>')
+      added.push('<a class="book-ref" href="' + escape(href) + '">' + linkText(title, number) + '</a>')
     }
     if (added.length) {
       row.after = (row.after || '') + '<p class="book-links" data-question="' +

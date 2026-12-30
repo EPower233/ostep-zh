@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useBookUI } from './book-ui'
 import { useData } from 'vitepress'
 import { useNamespace, useStorage } from 'vitepress-theme-teek'
 import { saveLine } from './reflow'
 import BookSpotlight from './BookSpotlight.vue'
 
 import settings from '../book-settings.json'
+const { tr } = useBookUI()
 const fontKey=settings.slug+':font'
 const { isDark } = useData()
 // SSR has no storage or OS color preference. Mount the controls with
@@ -118,53 +120,53 @@ const modes = ['off','aside','under']
   <BookSpotlight v-if="ready && smallPointer" :enabled="enabled" />
   <template v-if="ready">
     <div class="book-row">
-      <span>正文字号</span>
-      <div class="size-step" role="group" aria-label="正文字号">
-        <button :disabled="size <= -2" aria-label="减小字号" @click="size--; apply()">−</button>
-        <button aria-label="默认字号" title="恢复默认字号" @click="size=0; apply()">{{ base + size }}</button>
-        <button :disabled="size >= 6" aria-label="增大字号" @click="size++; apply()">+</button>
+      <span>{{ tr('正文字号', 'Font size') }}</span>
+      <div class="size-step" role="group" :aria-label="tr('正文字号', 'Font size')">
+        <button :disabled="size <= -2" :aria-label="tr('减小字号', 'Decrease font size')" @click="size--; apply()">−</button>
+        <button :aria-label="tr('默认字号', 'Reset font size')" :title="tr('恢复默认字号', 'Reset font size')" @click="size=0; apply()">{{ base + size }}</button>
+        <button :disabled="size >= 6" :aria-label="tr('增大字号', 'Increase font size')" @click="size++; apply()">+</button>
       </div>
     </div>
     <slot name="language" />
     <div class="book-row">
-      <span>字体</span>
-      <div role="group" aria-label="字体">
-        <button :aria-pressed="serif" @click="serif=true; apply()">衬线</button>
-        <button :aria-pressed="!serif" @click="serif=false; apply()">无衬线</button>
+      <span>{{ tr('字体', 'Typeface') }}</span>
+      <div role="group" :aria-label="tr('字体', 'Typeface')">
+        <button :aria-pressed="serif" @click="serif=true; apply()">{{ tr('衬线', 'Serif') }}</button>
+        <button :aria-pressed="!serif" @click="serif=false; apply()">{{ tr('无衬线', 'Sans serif') }}</button>
       </div>
     </div>
     <div class="book-row">
-      <span>行距</span>
-      <div role="group" aria-label="行距">
-        <button v-for="(name,i) in ['紧凑','适中','标准','宽松']" :key="name"
+      <span>{{ tr('行距', 'Line spacing') }}</span>
+      <div role="group" :aria-label="tr('行距', 'Line spacing')">
+        <button v-for="(name,i) in [tr('紧凑', 'Tight'), tr('适中', 'Medium'), tr('标准', 'Normal'), tr('宽松', 'Loose')]" :key="spacing[i]"
           :aria-pressed="leading === spacing[i]" @click="leading=spacing[i]; apply()">{{ name }}</button>
       </div>
     </div>
     <div class="book-row option-width">
-      <span>栏宽</span>
-      <div role="group" aria-label="栏宽">
-        <button v-for="(name,i) in ['窄','标准','宽']" :key="name"
+      <span>{{ tr('栏宽', 'Text width') }}</span>
+      <div role="group" :aria-label="tr('栏宽', 'Text width')">
+        <button v-for="(name,i) in [tr('窄', 'Narrow'), tr('标准', 'Normal'), tr('宽', 'Wide')]" :key="widths[i]"
           :aria-pressed="layout === 'original' && width === widths[i]"
           @click="layout='original'; width=widths[i]; apply()">{{ name }}</button>
       </div>
-      <p v-if="layout !== 'original'">正在使用自定布局，选择栏宽可切回正文布局。</p>
+      <p v-if="layout !== 'original'">{{ tr('正在使用自定布局，选择栏宽可切回正文布局。', 'A custom layout is active. Choose a text width to return to the reading layout.') }}</p>
     </div>
     <div class="book-row">
-      <span>纸色</span>
-      <div role="group" aria-label="纸色">
-        <button v-for="(name,i) in ['白昼','暖纸','深色']" :key="name"
+      <span>{{ tr('纸色', 'Paper') }}</span>
+      <div role="group" :aria-label="tr('纸色', 'Paper')">
+        <button v-for="(name,i) in [tr('白昼', 'Light'), tr('暖纸', 'Warm'), tr('深色', 'Dark')]" :key="tones[i]"
           :aria-pressed="paper === tones[i]" @click="usePaper(tones[i])">{{ name }}</button>
       </div>
     </div>
     <div class="book-row option-spotlight">
-      <span>聚光灯</span>
-      <div role="group" aria-label="聚光灯">
-        <button v-for="(name,i) in ['关闭','侧边','底色']" :key="name"
+      <span>{{ tr('聚光灯', 'Spotlight') }}</span>
+      <div role="group" :aria-label="tr('聚光灯', 'Spotlight')">
+        <button v-for="(name,i) in [tr('关闭', 'Off'), tr('侧边', 'Bar'), tr('底色', 'Highlight')]" :key="modes[i]"
           :aria-pressed="light === modes[i]" @click="spotlight(modes[i])">{{ name }}</button>
       </div>
     </div>
     <div class="reader-links"><slot name="shortcuts" /></div>
-    <div class="book-actions"><button @click="reset">恢复默认</button><slot /></div>
+    <div class="book-actions"><button @click="reset">{{ tr('恢复默认', 'Restore defaults') }}</button><slot /></div>
   </template>
 </template>
 

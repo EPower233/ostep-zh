@@ -2,7 +2,8 @@ import { Parser } from 'htmlparser2'
 import { join, posix, resolve, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { questionsFor } from './md-questions.mjs'
-import { pairedFigure } from './paired-figure.mjs'
+import { pairedListing } from './code-listings.mjs'
+import { pairedFigure, alignFigurePairs } from './paired-figure.mjs'
 import { match } from './match.mjs'
 import { loadBlocks } from './block-data.mjs'
 
@@ -58,6 +59,10 @@ export function units(html) {
   return result
 }
 function row(id,kind,z,e,both='',before='',after='',language='zh-CN') {
+  if (kind==='code' && z && e && !both) {
+    both = pairedListing(z,e,'bi')
+    if (both) z=e=''
+  }
   const twin = !!(z && e)
   // Both languages participate in the page's single reading order.
   const column = (lang,raw) => raw ? `<div lang="${lang}">${raw}</div>` : ''
@@ -133,9 +138,9 @@ export function prepare(root, base, render, typeset, out) {
     const other=pages.get(page.pair)
     const main=rendered(page,raw,env), alt=other ? rendered(other,undefined,env) : []
     const enFirst=page.lang==='en'
-    const zh=enFirst ? alt : main, en=enFirst ? main : alt
+    const zh=(enFirst ? alt : main).slice(), en=enFirst ? main : alt
     const path=enFirst ? page.pair : rel, enPath=enFirst ? rel : page.pair
-    const pairs = other ? match(zh,en,{slug:book.slug,path,enPath,...anchors[path]})
+    const pairs = other ? alignFigurePairs(match(zh,en,{slug:book.slug,path,enPath,...anchors[path]}),zh,en,{root,slug:book.slug,path})
       : main.map(()=>({z:+!enFirst,e:+enFirst}))
     let zi=0,ei=0
     const audit=[]
@@ -149,7 +154,7 @@ export function prepare(root, base, render, typeset, out) {
       const same=shared===true
       const left=same?'':links(zhHtml,path||rel,enFirst)
       const right=same?'':links(enHtml,enPath||rel,!enFirst)
-      const sharedHTML=same?zhHtml:pairedFigure(left,right,{root,path:rel,slug:book.slug})
+      const sharedHTML=same?zhHtml:pairedListing(left,right,page.lang) || pairedFigure(left,right,{root,path:rel,slug:book.slug})
       audit.push([z,e,sharedHTML?1:0])
       return {id:'b'+idx,kind:h,z:sharedHTML?'':left,e:sharedHTML?'':right,both:sharedHTML}
     })

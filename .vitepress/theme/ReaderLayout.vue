@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { provideBookUI, useBookUI, firstLanguage, languageKey as langKey } from './book-ui'
 import Teek from 'vitepress-theme-teek'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
 import { onContentUpdated, useData, withBase } from 'vitepress'
@@ -88,19 +89,25 @@ let frame = 0
 
 const parallel=ref(false)
 const downloads=shallowRef<{lang:string,url:string}[]>([])
-const language=ref('zh')
-const langKey=settings.slug+':language'
+const language=ref<string>(firstLanguage)
+provideBookUI(language)
+const { tr, titleFor, english }=useBookUI(language)
+const languageFromShelf = (e:Event) => setLanguage((e as CustomEvent).detail)
+const downloadLanguage = (v:string) => v==='原文' ? tr(v,'Original') : v==='英文' ? tr(v,'English') : tr(v,'Chinese')
+let mountedPath:string|undefined
 function setLanguage(value:string, keep=true) {
   if (!['zh','en','bi'].includes(value)) return
-  const restore=keep ? saveLine() : undefined
+  const restore=keep && root ? saveLine() : undefined
   language.value=value
   document.documentElement.dataset.bookLanguage=value
+  document.documentElement.lang=english.value ? 'en' : 'zh-CN'
   if (keep) try { localStorage.setItem(langKey,value) } catch {}
   const raw:Entry[]=JSON.parse(root?.dataset.outline||'[]')
   const alt=!!root && ((root.dataset.lang==='en') !== (value==='en'))
   entries.value=raw.filter(([,id])=>root?.dataset.lang==='bi'
     ? id.startsWith('en-')===(value==='en') : id.startsWith('pair-')===alt)
   if (!entries.value.length && raw.length) entries.value=raw.filter(([,id])=>!id.startsWith('pair-'))
+  window.dispatchEvent(new Event('book-ui-change'))
   restore?.()
   refreshHeadings()
   if (keep) window.dispatchEvent(new Event('resize'))
@@ -109,6 +116,10 @@ function selectedLanguage(lang:'zh'|'en') {
   if (language.value!=='bi') setLanguage(lang)
 }
 function refreshHeadings() {
+  const anchorText=tr('本段链接','Link to this section')
+  for(const a of root?.querySelectorAll('a.header-anchor') || []) {
+    if (a.getAttribute('aria-label')!==anchorText) a.setAttribute('aria-label',anchorText)
+  }
   syncFigureAlt(root,language.value)
   answerPreview.value?.refresh(root)
   visibleQuiz=quiz.value.map(q=>document.getElementById(q[0])).filter((el):el is HTMLElement=>!!el&&!!root?.contains(el))
@@ -175,7 +186,8 @@ async function mount() {
   await nextTick()
   localNav.value = document.querySelector<HTMLElement>('.VPLocalNav .container')
   const article = document.querySelector<HTMLElement>('.vp-doc .reading-text')
-  if (article === root) return
+  if (article === root && mountedPath === page.value.relativePath) return
+  mountedPath=page.value.relativePath
   closeReadingPanels()
   cleanup?.()
   root = article
@@ -197,9 +209,13 @@ async function mount() {
   question.value=''
   quiz.value=JSON.parse(root?.dataset.quiz||'[]')
   parallel.value=root?.dataset.parallel==='1'
-  let value = root?.dataset.lang === 'en' ? 'en' : 'zh'
-  if (!root || parallel.value) {
-    try { value=localStorage.getItem(langKey)||value } catch {}
+  let value = root?.dataset.lang === 'en' ? 'en' : firstLanguage
+  // Keep the preferred UI on original-only pages too. Their text remains visible.
+  try {
+    const saved=localStorage.getItem(langKey)
+    if (saved && ['en','zh','bi'].includes(saved)) value=saved
+  } catch {
+    if (language.value!==firstLanguage) value=language.value
   }
   setLanguage(value,false)
   current.value = ''
@@ -232,6 +248,7 @@ onMounted(() => {
   windowSize()
   network()
   mount()
+  window.addEventListener('book-language', languageFromShelf)
   window.addEventListener('scroll', track, { passive: true })
   window.addEventListener('resize', windowSize)
   window.addEventListener('offline', network)
@@ -241,6 +258,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cleanup?.()
   cancelAnimationFrame(frame)
+  window.removeEventListener('book-language', languageFromShelf)
   window.removeEventListener('scroll', track)
   window.removeEventListener('resize', windowSize)
   window.removeEventListener('offline', network)
@@ -254,23 +272,23 @@ onBeforeUnmount(() => {
     <template #teek-footer-info></template>
     <template #not-found>
       <main class="book-unavailable">
-        <h1>{{ offline ? '网络已断开' : '暂时无法打开这一页' }}</h1>
-        <p>{{ offline ? '网络恢复后会重新载入当前页面。' : '请检查链接，或从全书目录重新进入。' }}</p>
-        <button type="button" @click="reload">重新载入</button>
-        <a :href="withBase('/')">全书目录</a>
+        <h1>{{ offline ? tr('网络已断开','You are offline') : tr('暂时无法打开这一页','Page unavailable') }}</h1>
+        <p>{{ offline ? tr('网络恢复后会重新载入当前页面。','This page will reload when you reconnect.') : tr('请检查链接，或从全书目录重新进入。','Check the link or open the table of contents.') }}</p>
+        <button type="button" @click="reload">{{ tr('重新载入','Reload') }}</button>
+        <a :href="withBase('/')">{{ tr('全书目录','Contents') }}</a>
       </main>
     </template>
     <template #nav-bar-content-before><BookSearch @opening="closeReadingPanels" @choose="selectedLanguage" /></template>
     <template #nav-bar-content-after>
-      <LanguageSwitch v-if="inBook && parallel && !narrow" :active="language" @choose="setLanguage"/>
+      <LanguageSwitch v-if="(inBook ? parallel : !page.isNotFound && settings.type==='blocks') && !narrow" :active="language" @choose="setLanguage"/>
       <Teleport v-if="inBook" :to="localNav || 'body'" :disabled="!narrow || !localNav">
-        <button type="button" class="book-mark-toggle" title="书签" aria-label="书签" aria-haspopup="dialog"
+        <button type="button" class="book-mark-toggle" :title="tr('书签','Bookmarks')" :aria-label="tr('书签','Bookmarks')" aria-haspopup="dialog"
           @mousedown.prevent @click="openPanel(true, $event)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
             <path d="M6 3.8a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V21l-6-4.5L6 21z" />
           </svg>
         </button>
-        <button type="button" class="book-type-toggle" title="阅读设置" aria-label="阅读设置" aria-haspopup="dialog"
+        <button type="button" class="book-type-toggle" :title="tr('阅读设置','Reading settings')" :aria-label="tr('阅读设置','Reading settings')" aria-haspopup="dialog"
           @mousedown.prevent @click="openPanel(false, $event)">Aa</button>
       </Teleport>
     </template>
@@ -283,67 +301,67 @@ onBeforeUnmount(() => {
       <MathViewer />
       <Teleport v-if="localNav && hasGuide" :to="localNav">
         <button class="local-guide-toggle" aria-haspopup="dialog" @click="openGuide">
-          本节目录
+          {{ tr('本节目录','Outline') }}
           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </Teleport>
-      <dialog ref="panel" class="reading-panel" aria-label="本节目录" @click.self="panel?.close()">
+      <dialog ref="panel" class="reading-panel" :aria-label="tr('本节目录','On this page')" @click.self="panel?.close()">
         <div class="panel-top">
-          <strong>本节目录</strong>
-          <button aria-label="关闭" @click="panel?.close()" autofocus>×</button>
+          <strong>{{ tr('本节目录','On this page') }}</strong>
+          <button :aria-label="tr('关闭','Close')" @click="panel?.close()" autofocus>×</button>
         </div>
         <div class="panel-body">
           <BookGuide v-if="hasGuide" ref="guide" :entries="entries" :current="current" :quiz="quiz" :question="question" mobile @choose="panel?.close()" />
         </div>
       </dialog>
-      <dialog ref="marksPanel" class="reading-panel book-marks" aria-label="书签" @click.self="marksPanel?.close()">
+      <dialog ref="marksPanel" class="reading-panel book-marks" :aria-label="tr('书签','Bookmarks')" @click.self="marksPanel?.close()">
         <div class="panel-top">
-          <strong>书签与笔记</strong>
-          <button aria-label="关闭" @click="marksPanel?.close()" autofocus>×</button>
+          <strong>{{ tr('书签与笔记','Bookmarks and notes') }}</strong>
+          <button :aria-label="tr('关闭','Close')" @click="marksPanel?.close()" autofocus>×</button>
         </div>
         <div class="panel-body reader-marks">
           <template v-if="inBook">
             <div v-if="paragraph && section" class="mark-choices">
               <p>{{ paragraph.label }}</p>
               <button :aria-pressed="marked(paragraph)" @click="toggle(paragraph)">
-                {{ marked(paragraph) ? '移除段落书签' : '标记此段' }}
+                {{ marked(paragraph) ? tr('移除段落书签','Remove paragraph bookmark') : tr('标记此段','Bookmark paragraph') }}
               </button>
               <button :aria-pressed="marked(section)" :title="section.label" @click="toggle(section)">
-                {{ marked(section) ? '移除小节书签' : '标记小节' }}
+                {{ marked(section) ? tr('移除小节书签','Remove section bookmark') : tr('标记小节','Bookmark section') }}
               </button>
             </div>
-            <p v-else>本段还未载入，请稍后重试。</p>
+            <p v-else>{{ tr('本段还未载入，请稍后重试。','This paragraph is still loading. Please try again.') }}</p>
           </template>
           <MarkBackup :marks="marks" :apply="importMarks" />
           <ul v-if="marks.length">
             <li v-for="mark in marks" :key="markId(mark)">
               <button class="mark-target" @click="visit(mark)">
-                <strong>{{ mark.title }}</strong>
+                <strong>{{ titleFor(mark.page,mark.title) }}</strong>
                 <span>{{ mark.label }}</span>
               </button>
-              <button class="remove-mark" :aria-label="'移除书签 ' + mark.label" @click="toggle(mark)">×</button>
+              <button class="remove-mark" :aria-label="tr('移除书签 ','Remove bookmark ') + mark.label" @click="toggle(mark)">×</button>
               <NoteField :mark="mark" :save="saveNote" />
             </li>
           </ul>
-          <p v-else>暂无书签。可以先选中文字，再打开书签。没有选中文字时，会标记屏幕上方的段落。</p>
+          <p v-else>{{ tr('暂无书签。可以先选中文字，再打开书签。没有选中文字时，会标记屏幕上方的段落。','No bookmarks yet. Select text before opening this panel, or bookmark the paragraph near the top of the screen.') }}</p>
           <div class="mark-privacy">
-            <span role="status">{{ temporary ? '浏览器无法保存更改，仅本次有效。' : '进度和书签仅保存在此浏览器。' }}</span>
-            <button v-if="last" @click="clear">清除进度</button>
+            <span role="status">{{ temporary ? tr('浏览器无法保存更改，仅本次有效。','Changes will only last for this session.') : tr('进度和书签仅保存在此浏览器。','Progress and bookmarks stay in this browser.') }}</span>
+            <button v-if="last" @click="clear">{{ tr('清除进度','Clear progress') }}</button>
           </div>
         </div>
       </dialog>
-      <dialog ref="textPanel" class="reading-panel book-type" aria-label="阅读设置" @click.self="textPanel?.close()">
+      <dialog ref="textPanel" class="reading-panel book-type" :aria-label="tr('阅读设置','Reading settings')" @click.self="textPanel?.close()">
         <div class="panel-top">
-          <strong>阅读设置</strong>
-          <button aria-label="关闭" @click="textPanel?.close()" autofocus>×</button>
+          <strong>{{ tr('阅读设置','Reading settings') }}</strong>
+          <button :aria-label="tr('关闭','Close')" @click="textPanel?.close()" autofocus>×</button>
         </div>
         <div class="panel-body">
           <ReadingOptions>
             <template #language v-if="parallel">
               <div class="book-row">
-                <span>正文语言</span>
+                <span>{{ tr('正文语言','Language') }}</span>
                 <LanguageSwitch compact :active="language" @choose="setLanguage" />
               </div>
             </template>
@@ -351,20 +369,20 @@ onBeforeUnmount(() => {
               <button @click="openPanel(true)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
                   <path d="M6 3.8a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V21l-6-4.5L6 21z" />
-                </svg>书签与笔记
+                </svg>{{ tr('书签与笔记','Bookmarks and notes') }}
               </button>
               <button v-if="paragraph" :aria-pressed="marked(paragraph)" @click="toggle(paragraph)">
-                {{ marked(paragraph) ? '移除段落书签' : '标记当前段落' }}
+                {{ marked(paragraph) ? tr('移除段落书签','Remove paragraph bookmark') : tr('标记当前段落','Bookmark this paragraph') }}
               </button>
             </template>
             <button v-if="printLink && remaining" :disabled="loading" @click="readAll">
-              {{ loading ? '正在载入…' : failed ? '重试载入全文' : '载入本节全文' }}
+              {{ loading ? tr('正在载入…','Loading…') : failed ? tr('重试载入全文','Retry loading section') : tr('载入本节全文','Load entire section') }}
             </button>
-            <a v-if="printLink" :href="printLink" target="_blank" rel="noopener">单页与打印版 ↗</a>
-            <a v-if="settings.type==='blocks'" :href="withBase('/proof/index.html')" target="_blank" rel="noopener">版本与校对说明 ↗</a>
+            <a v-if="printLink" :href="printLink+'?lang='+language" target="_blank" rel="noopener">{{ tr('单页与打印版 ↗','Print view ↗') }}</a>
+            <a v-if="settings.type==='blocks'" :href="withBase('/proof/index.html')+'?lang='+language" target="_blank" rel="noopener">{{ tr('版本与校对说明 ↗','Edition notes ↗') }}</a>
           </ReadingOptions>
-          <div class="edition-download" v-if="downloads.length"><span>导出本节 Markdown</span>
-            <a v-for="item in downloads" :key="item.lang" :href="item.url" download>{{ item.lang }}</a>
+          <div class="edition-download" v-if="downloads.length"><span>{{ tr('导出本节 Markdown','Download Markdown') }}</span>
+            <a v-for="item in downloads" :key="item.lang" :href="item.url" download>{{ downloadLanguage(item.lang) }}</a>
           </div>
         </div>
       </dialog>

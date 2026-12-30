@@ -9,3 +9,20 @@ html[data-book-language="zh"] .reading-text .paired-figure > figcaption > [lang=
 html[data-book-language="en"] .reading-text .paired-figure > figcaption > [lang="zh-CN"] {
   display: none;
 }
+
+/* A single drawing occupies its own row. Its intrinsic width scales like the
+   reader's standalone diagrams. Bilingual captions stay with it in print. */
+.vp-doc .reading-text .paired-figure[data-reviewed-plate] > figcaption > [lang] {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+@media screen {
+  .vp-doc .reading-text .paired-figure[data-reviewed-plate] > img[data-fluid-plate] {
+    width: clamp(calc(1.12 * var(--plate-em)), var(--plate-fit), calc(1.48 * var(--plate-em)));
+    max-width: 100%;
+    height: auto;
+  }
+  .vp-doc .reading-text .paired-figure[data-reviewed-plate] > img[data-plate="tall"] {
+    width: min(100%, calc(1.12 * var(--plate-em)));
+  }
+}

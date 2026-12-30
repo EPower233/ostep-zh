@@ -113,7 +113,7 @@ Assume we have a 4096-byte chunk of memory to manage (i.e., the heap is 4KB). To
 
 ````c:no-line-numbers
 typedef struct __node_t {
-  int size;
+  int              size;
   struct __node_t* next;
 } node_t;
 ````

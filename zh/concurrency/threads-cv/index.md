@@ -73,9 +73,9 @@ pthread_cond_signal(pthread_cond_t* c);
 ````
 
 ````c:line-numbers=1
-int done = 0;
-pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t c = PTHREAD_COND_INITIALIZER;
+int             done = 0;
+pthread_mutex_t m    = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t  c    = PTHREAD_COND_INITIALIZER;
 
 void thr_exit() {
   Pthread_mutex_lock(&m);
@@ -219,7 +219,7 @@ void* consumer(void* arg) {
 假设只有一个生产者和一个消费者。显然，`put()` 和 `get()` 函数之中会有临界区，因为 `put()` 更新缓冲区，`get()` 读取缓冲区。但是，给代码加锁没有用，我们还需别的东西。不奇怪，别的东西就是某些条件变量。在这个（有问题的）首次尝试中（见[图 30.6](#fig-30-6)），我们用了条件变量 `cond` 和相关的锁 `mutex`。
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  cond;
 mutex_t mutex;
 
@@ -276,7 +276,7 @@ void* consumer(void* arg) {
 幸运的是，修复这个问题很简单（见[图 30.7](#fig-30-7)）：把 `if` 语句改为 `while`。当消费者 Tc1 被唤醒后，立刻再次检查共享变量（c2）。如果缓冲区此时为空，消费者就会回去继续睡眠（c3）。生产者中相应的 `if` 也改为 `while`（p2）。
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  cond;
 mutex_t mutex;
 
@@ -337,7 +337,7 @@ void* consumer(void* arg) {
 解决方案也很简单：使用两个条件变量，而不是一个，以便正确地发出信号，在系统状态改变时，哪类线程应该唤醒。[图 30.8](#fig-30-8) 展示了最终的代码。
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  empty, fill;
 mutex_t mutex;
 
@@ -379,11 +379,11 @@ void* consumer(void* arg) {
 int buffer[MAX];
 int fill_ptr = 0;
 int use_ptr  = 0;
-int count = 0;
+int count    = 0;
 
 void put(int value) {
   buffer[fill_ptr] = value;
-  fill_ptr = (fill_ptr + 1) % MAX;
+  fill_ptr         = (fill_ptr + 1) % MAX;
   count++;
 }
 
@@ -398,7 +398,7 @@ int get() {
 <p id="fig-30-9" class="figure-caption"><em>图 30.9  最终的<code>put()</code>和<code>get()</code>方法</em></p>
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  empty, fill;
 mutex_t mutex;
 

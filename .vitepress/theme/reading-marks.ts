@@ -1,3 +1,4 @@
+import { spoken } from './book-ui'
 import { nextTick, onBeforeUnmount, onMounted, shallowRef, type InjectionKey, type ShallowRef } from 'vue'
 import { useRouter, withBase } from 'vitepress'
 import type { mountReader } from './stream'
@@ -51,9 +52,9 @@ export function markId(m: ReadingMark) {
 function excerpt(el: Element, heading?: string) {
   // KaTeX emits visual spans as well as a second, spoken copy. A flattened
   // concatenation of both is a poor label for a bookmark.
-  const kind = el.matches('.katex-block, .katex-display, .book-equation, [data-kind="formula"]') ? '公式'
-    : el.matches('pre, .book-code, [data-kind="pre"], [data-kind="code"]') ? '代码'
-    : el.matches('table, .book-table, [data-kind="table"]') ? '表格' : ''
+  const kind = el.matches('.katex-block, .katex-display, .book-equation, [data-kind="formula"]') ? spoken('公式','Formula')
+    : el.matches('pre, .book-code, [data-kind="pre"], [data-kind="code"]') ? spoken('代码','Code')
+    : el.matches('table, .book-table, [data-kind="table"]') ? spoken('表格','Table') : ''
   if (kind) return heading ? heading + ' · ' + kind : kind
   const language = document.documentElement.dataset.bookLanguage === 'en' ? 'en' : 'zh-CN'
   const source = el.querySelector(':scope > [lang="' + language + '"]') ||
@@ -170,7 +171,7 @@ export function useReadingMarks(close: () => void) {
     if (!valid(mark)) return false
     const id = markId(mark)
     const current = marks.value.find(m => markId(m) === id)
-    if (current?.note && !window.confirm('移除这条书签及其笔记？')) return false
+    if (current?.note && !window.confirm(spoken('移除这条书签及其笔记？','Remove this bookmark and its note?'))) return false
     return commit(current ? marks.value.filter(m => markId(m) !== id) : [mark, ...marks.value])
   }
   function saveNote(mark: ReadingMark, note: string) {
@@ -250,7 +251,7 @@ export function useReadingMarks(close: () => void) {
         const visible=Array.from(actual.querySelectorAll<HTMLElement>('h2[id],h3[id]')).find(h=>h.getClientRects().length>0 && headings.has(h.id))
         if(visible) heading=visible.id
       }
-      const label = section ? headings.get(heading) || '本节开头' : excerpt(node, headings.get(heading)) || headings.get(heading) || '正文'
+      const label = section ? headings.get(heading) || spoken('本节开头','Start of section') : excerpt(node, headings.get(heading)) || headings.get(heading) || spoken('正文','Text')
       return {
         page, title, heading, label, piece: Number(part.dataset.piece || 0), child, file: part.dataset.bookFile,
         row: /^b\d+$/.test(node.id) ? node.id : undefined,

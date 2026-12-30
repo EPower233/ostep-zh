@@ -96,7 +96,7 @@ export const common: UserConfig = {
     const key = settings.slug + ':language'
     const earlySheet = `const d=document.documentElement;
       const saved=localStorage.getItem('${key}'),first=d.dataset.bookLanguage||'zh';
-      d.dataset.bookLanguage=['zh','en','bi'].includes(saved)?saved:first;
+      d.dataset.bookLanguage=['zh','en','bi'].includes(saved)?saved:first;d.lang=d.dataset.bookLanguage==='en'?'en':'zh-CN';
       const k='${appearanceKey}',f=localStorage.getItem('${settings.slug}:font');
       if(f && !localStorage.getItem(k)){
         const old=localStorage.getItem('vitepress-theme-appearance');
@@ -147,7 +147,8 @@ export const common: UserConfig = {
           const group = '<div v-if="item.items && item.items.length" class="items">'
           if (!source.includes(group)) throw Error('Check VitePress sidebar API after upgrade')
           return source.replace(group, '<div v-if="!collapsed && item.items && item.items.length" class="items">')
-            .replace('aria-label="toggle section"', 'aria-label="展开或收起目录" :aria-expanded="!collapsed"')
+            .replace('<script setup lang="ts">','<script setup lang="ts">\nimport { useData as useReaderData } from "vitepress"\nconst {lang:readerLang}=useReaderData()')
+            .replace('aria-label="toggle section"', `:aria-label="readerLang === 'en' ? 'Toggle section' : '展开或收起目录'" :aria-expanded="!collapsed"`)
         }
         if (file.endsWith('/vitepress-theme-teek/es/composables/use-storage.mjs')) return safeTeekStorage(source)
         if (file.endsWith('/vitepress-theme-teek/es/components/theme/theme-enhance/src/theme-color.vue2.mjs')) return readerPalette(source)

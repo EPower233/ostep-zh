@@ -1,7 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
+import { useBookUI } from '../theme/book-ui'
 
+const { english, tr } = useBookUI()
+const searchLabel = computed(() => tr('搜索全书', 'Search this book'))
 const emit = defineEmits(['opening', 'choose'])
 const dev = import.meta.env.DEV
 const open = ref(false)
@@ -11,6 +14,19 @@ const list = ref(null)
 const text = ref('')
 const group = ref('')
 const scopes = shallowRef(null)
+const examples = computed(() => (english.value ? scopes.value?.examplesEn : scopes.value?.examples) || [])
+function groupName(name) {
+  return english.value ? scopes.value?.groupsEn?.[name] || name : name
+}
+const scopeLabels = computed(() => {
+  const groups = scopes.value?.groups || []
+  const translated = new Set(Object.values(scopes.value?.groupsEn || {}))
+  return new Map(groups.map(key => {
+    const name = groupName(key)
+    if (!english.value || !translated.has(name) || !groups.includes(name)) return [key, name]
+    return [key, name + (key === name ? ' (English)' : ' (Chinese)')]
+  }))
+})
 let loadingScopes = false
 const hits = shallowRef([])
 const active = ref(0)
@@ -127,6 +143,7 @@ function start() {
     }
     worker.postMessage({
       type: 'query', id: request, text: text.value.trim(), group: group.value,
+      english: english.value,
       base: new URL(withBase('/book-search/'), location.href).href
     })
   } catch {
@@ -157,7 +174,7 @@ function fill(value) {
   input.value?.focus()
 }
 
-watch([text, group], schedule)
+watch([text, group, english], schedule)
 onMounted(() => {
   if (/Mac|iPad|iPhone/.test(navigator.platform)) shortcut.value = '⌘ K'
   window.addEventListener('keydown', shortcutKey)
@@ -169,63 +186,63 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <button type="button" class="book-search-trigger" aria-label="搜索全书" aria-haspopup="dialog"
-    aria-keyshortcuts="Control+K Meta+K /" :title="'搜索全书 (' + shortcut + ')'" @click="show">
+  <button type="button" class="book-search-trigger" :aria-label="searchLabel" aria-haspopup="dialog"
+    aria-keyshortcuts="Control+K Meta+K /" :title="searchLabel + ' (' + shortcut + ')'" @click="show">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round" aria-hidden="true">
       <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
     </svg>
-    <span>搜索全书</span><kbd>{{ shortcut }}</kbd>
+    <span>{{ tr('搜索全书', 'Search') }}</span><kbd>{{ shortcut }}</kbd>
   </button>
   <Teleport v-if="open" to="body">
-    <dialog ref="dialog" class="book-search" aria-label="搜索全书" @cancel.prevent="close" @click.self="close">
+    <dialog ref="dialog" class="book-search" :aria-label="searchLabel" @cancel.prevent="close" @click.self="close">
       <div class="bs-panel">
         <div class="bs-bar">
           <label class="bs-scope">
-            <span aria-hidden="true">{{ group || '全书' }}</span>
-            <select v-model="group" aria-label="搜索范围">
-              <option value="">全书</option>
-              <option v-for="name in scopes?.groups" :key="name" :value="name">{{ name }}</option>
+            <span aria-hidden="true">{{ scopeLabels.get(group) || tr('全书', 'Entire book') }}</span>
+            <select v-model="group" :aria-label="tr('搜索范围', 'Search scope')">
+              <option value="">{{ tr('全书', 'Entire book') }}</option>
+              <option v-for="name in scopes?.groups" :key="name" :value="name">{{ scopeLabels.get(name) }}</option>
             </select>
           </label>
           <input ref="input" v-model="text" type="text" role="combobox" autocomplete="off" maxlength="100"
-            spellcheck="false" autofocus aria-label="搜索全书" aria-autocomplete="list" aria-controls="bs-list"
+            spellcheck="false" autofocus :aria-label="searchLabel" aria-autocomplete="list" aria-controls="bs-list"
             :aria-expanded="!!hits.length" :aria-activedescendant="hits.length ? 'bs-hit-' + active : undefined"
-            placeholder="搜索标题、正文或题号" @keydown="keyboard">
-          <button v-if="text" type="button" class="bs-clear" aria-label="清空搜索" @click="fill('')">×</button>
-          <button class="bs-close" type="button" @click="close">关闭</button>
+            :placeholder="tr('搜索标题、正文或题号', 'Title, text or exercise number')" @keydown="keyboard">
+          <button v-if="text" type="button" class="bs-clear" :aria-label="tr('清空搜索', 'Clear search')" @click="fill('')">×</button>
+          <button class="bs-close" type="button" @click="close">{{ tr('关闭', 'Close') }}</button>
         </div>
         <div v-if="!text.trim()" class="bs-examples">
-          <template v-if="!group && scopes?.examples.length">
-            <span>试试</span>
-            <button v-for="term in scopes.examples" :key="term" type="button"
+          <template v-if="!group && examples.length">
+            <span>{{ tr('试试', 'Try') }}</span>
+            <button v-for="term in examples" :key="term" type="button"
               @click="fill(term)">{{ term }}</button>
           </template>
-          <span v-else>输入中文或英文关键词，搜索标题和正文。</span>
+          <span v-else>{{ tr('输入中文或英文关键词，搜索标题和正文。', 'Search titles and text in English or Chinese.') }}</span>
         </div>
         <div v-else class="bs-status" role="status">
-          <template v-if="failed">搜索数据加载失败。<span v-if="dev">本地预览请先运行 npm run build 生成索引。</span><button type="button" @click="schedule">重试</button></template>
-          <template v-else-if="busy">{{ hits.length ? '正在加载更多结果…' : '正在搜索…' }}</template>
-          <template v-else-if="hits.length">已显示 {{ hits.length }} 条结果</template>
-          <template v-else-if="more">暂未找到完全匹配的内容</template>
-          <template v-else>未找到相关内容，请尝试其他关键词或搜索范围。</template>
+          <template v-if="failed">{{ tr('搜索数据加载失败。', 'Could not load the search index. ') }}<span v-if="dev">{{ tr('本地预览请先运行 npm run build 生成索引。', 'Run npm run build to create the local index. ') }}</span><button type="button" @click="schedule">{{ tr('重试', 'Retry') }}</button></template>
+          <template v-else-if="busy">{{ hits.length ? tr('正在加载更多结果…', 'Loading more results…') : tr('正在搜索…', 'Searching…') }}</template>
+          <template v-else-if="hits.length">{{ tr('已显示 ' + hits.length + ' 条结果', 'Showing ' + hits.length + (hits.length === 1 ? ' result' : ' results')) }}</template>
+          <template v-else-if="more">{{ tr('暂未找到完全匹配的内容', 'No exact matches so far.') }}</template>
+          <template v-else>{{ tr('未找到相关内容，请尝试其他关键词或搜索范围。', 'No results. Try another keyword or change the search scope.') }}</template>
         </div>
         <div class="bs-scroll">
-          <div id="bs-list" ref="list" role="listbox" aria-label="搜索结果" :aria-busy="busy">
+          <div id="bs-list" ref="list" role="listbox" :aria-label="tr('搜索结果', 'Search results')" :aria-busy="busy">
             <a v-for="(hit, i) in hits" :id="'bs-hit-' + i" :key="hit.url" class="bs-hit"
               :href="withBase(hit.url)" role="option" :aria-selected="active === i" tabindex="-1"
               @mousemove="active = i" @click="choose($event, hit)">
-              <span class="bs-context">{{ hit.group }} · {{ hit.lang === 'en' ? '英文' : '中文' }}<template v-if="hit.context && hit.context !== hit.group"> · {{ hit.context }}</template></span>
+              <span class="bs-context">{{ groupName(hit.group) }} · {{ hit.lang === 'en' ? tr('英文', 'English') : tr('中文', 'Chinese') }}<template v-if="hit.context && hit.context !== groupName(hit.group)"> · {{ hit.context }}</template></span>
               <strong><span v-for="(part, j) in split(hit.title)" :key="j" :class="{ 'bs-mark': j % 2 }">{{ part }}</span></strong>
               <span v-if="hit.snippet" class="bs-snippet"><span v-for="(part, j) in split(hit.snippet)" :key="j"
                 :class="{ 'bs-mark': j % 2 }">{{ part }}</span></span>
             </a>
           </div>
           <button v-if="more && !failed" type="button" class="bs-more" :disabled="busy" @click="nextPage">
-            {{ busy ? '加载中…' : (hits.length ? '显示更多结果' : '继续查找') }}
+            {{ busy ? tr('加载中…', 'Loading…') : (hits.length ? tr('显示更多结果', 'Show more results') : tr('继续查找', 'Keep searching')) }}
           </button>
         </div>
-        <div class="bs-help" aria-hidden="true">↑ ↓ 切换　 Enter 打开　 Esc 关闭</div>
+        <div class="bs-help" aria-hidden="true">{{ tr('↑ ↓ 切换　 Enter 打开　 Esc 关闭', '↑ ↓ Select　 Enter Open　 Esc Close') }}</div>
       </div>
     </dialog>
   </Teleport>

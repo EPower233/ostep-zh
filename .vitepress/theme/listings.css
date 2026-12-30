@@ -7,9 +7,10 @@
   --gutter:0px;
 }
 .vp-doc .reading-text .book-listing.with-numbers { --gutter:3.2ch }
-.listing-tools { display:flex; align-items:center; gap:.5em; padding:7px 11px 4px 14px; font:13px/1.5 var(--vp-font-family-base); color:var(--vp-c-text-2) }
+.listing-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.25em .5em; padding:7px 11px 4px 14px; font:13px/1.5 var(--vp-font-family-base); color:var(--vp-c-text-2) }
 .listing-language { margin-right:auto; font:600 .92em/1.5 var(--vp-font-family-mono); letter-spacing:.02em }
 .listing-tools button { padding:3px 7px; border-radius:5px; color:var(--vp-c-text-2); font-weight:500; white-space:nowrap }
+.listing-tools button:is([data-book-code=comments],[data-book-code=edition]) { max-width:100%; white-space:normal; color:var(--vp-c-brand-1) }
 .listing-tools button[aria-pressed=true] { color:var(--vp-c-brand-1); background:var(--vp-c-brand-soft) }
 .listing-tools button:hover { background:var(--vp-c-bg-mute);color:var(--vp-c-brand-1) }
 .listing-tools button:focus-visible { outline:2px solid var(--vp-c-brand-1) }
@@ -44,6 +45,8 @@
 .vp-doc .reading-text .book-listing.highlighted-code.fixed-code pre>code { white-space:normal }
 .vp-doc .reading-text .book-listing.fixed-code pre>code>.line { display:block; white-space:pre; text-indent:0; padding:0 }
 @media(max-width:480px) {
+  .listing-tools { gap:.25em; padding-inline:9px }
+  .listing-tools button { padding-inline:5px }
   .vp-doc .reading-text .book-listing pre { padding-inline:11px }
   .vp-doc .reading-text .book-listing.with-numbers { --gutter:2.9ch }
 }
@@ -54,3 +57,7 @@
   .vp-doc .reading-text .book-listing pre { padding-block:8px }
   .vp-doc .reading-text .book-listing pre>code>.line { break-inside:avoid }
 }
+
+/* The default GitHub theme uses one comment gray for both backgrounds. */
+.dark .vp-doc .reading-text .book-listing pre.shiki span[style*="--shiki-dark:#6A737D"] { color:#a2b2c5 }
+html:not(.dark) .vp-doc .reading-text .book-listing pre.shiki span[style*="--shiki-light:#6A737D"] { color:#53616e }

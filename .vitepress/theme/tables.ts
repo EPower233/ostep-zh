@@ -1,3 +1,4 @@
+import { spoken } from './book-ui'
 import { columnGroups } from './wide-tables'
 import { readableTable } from './table-fit'
 
@@ -163,12 +164,12 @@ type ColumnLayout = NonNullable<ReturnType<typeof columnLayout>> & { dispose?: (
 function expand(frame: HTMLElement, trigger: HTMLButtonElement, layout?: ColumnLayout) {
   const dialog = document.createElement('dialog')
   const content = document.createElement('div')
-  const back = action('返回正文', 'book-table-back')
+  const back = action(spoken('返回正文','Back to text'), 'book-table-back')
   const placeholder = frame.cloneNode(false) as HTMLElement
   const { scrollLeft, scrollTop, offsetHeight } = frame
 
   dialog.className = 'vp-doc book-table-dialog'
-  dialog.setAttribute('aria-label', '展开表格')
+  dialog.setAttribute('aria-label', spoken('展开表格','Expand table'))
   // Move the live table, avoiding duplicate ids and a second KaTeX/SVG tree.
   // Keep the original line targets, surrounding scroll position and focus.
   placeholder.style.height = offsetHeight + 'px'
@@ -251,7 +252,7 @@ export function mountTables(root: HTMLElement) {
       if (wide === buttons.has(frame)) continue
       frame.classList.toggle('is-wide', wide)
       if (wide) {
-        const button = action(layout ? '查看原表' : '展开表格', 'book-table-expand')
+        const button = action(layout ? spoken('查看原表','Original table') : spoken('展开表格','Expand table'), 'book-table-expand')
         button.setAttribute('aria-haspopup', 'dialog')
         button.addEventListener('click', () => { close = expand(frame, button, layout) })
         buttons.set(frame, button)
@@ -279,9 +280,14 @@ export function mountTables(root: HTMLElement) {
       }
     }
   }, { rootMargin: '700px 0px' })
+  const localize=()=>{
+    for (const [frame,button] of buttons) button.textContent=layouts.has(frame) ? spoken('查看原表','Original table') : spoken('展开表格','Expand table')
+  }
+  if(frames.size) window.addEventListener('book-ui-change',localize)
   for (const frame of frames.keys()) nearby.observe(frame)
 
   return () => {
+    window.removeEventListener('book-ui-change',localize)
     nearby.disconnect()
     sizes.disconnect()
     close?.()

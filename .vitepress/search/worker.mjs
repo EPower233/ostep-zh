@@ -30,7 +30,7 @@ self.onmessage = async ({ data }) => {
     current = null
     if (type === 'cancel') return
     const controller = new AbortController()
-    current = { id, controller, it: search(reader(base, controller.signal), text, group) }
+    current = { id, controller, it: search(reader(base, controller.signal), text, group, data.english) }
   }
   if (!current || id !== current.id) return
   const active = current

@@ -43,7 +43,7 @@ int get(counter_t* c) {
 
 ````c:line-numbers=1
 typedef struct __counter_t {
-  int value;
+  int             value;
   pthread_mutex_t lock;
 } counter_t;
 
@@ -135,11 +135,11 @@ int get(counter_t* c) {
 
 ````c:line-numbers=1
 typedef struct __counter_t {
-  int global;          // global count
+  int             global;          // global count
   pthread_mutex_t glock;           // global lock
-  int local[NUMCPUS];  // local count (per cpu)
+  int             local[NUMCPUS];  // local count (per cpu)
   pthread_mutex_t llock[NUMCPUS];  // ... and locks
-  int threshold;       // update frequency
+  int             threshold;       // update frequency
 } counter_t;
 
 // init: record threshold, init locks, init values
@@ -191,13 +191,13 @@ int get(counter_t* c) {
 ````c:line-numbers=1
 // basic node structure
 typedef struct __node_t {
-  int key;
+  int              key;
   struct __node_t* next;
 } node_t;
 
 // basic list structure (one used per list)
 typedef struct __list_t {
-  node_t* head;
+  node_t*         head;
   pthread_mutex_t lock;
 } list_t;
 
@@ -216,7 +216,7 @@ int List_Insert(list_t* L, int key) {
   }
   new->key  = key;
   new->next = L->head;
-  L->head = new;
+  L->head   = new;
   pthread_mutex_unlock(&L->lock);
   return 0;  // success
 }
@@ -266,7 +266,7 @@ int List_Insert(list_t* L, int key) {
   // just lock critical section
   pthread_mutex_lock(&L->lock);
   new->next = L->head;
-  L->head = new;
+  L->head   = new;
   pthread_mutex_unlock(&L->lock);
   return 0;  // success
 }
@@ -311,20 +311,20 @@ int List_Lookup(list_t* L, int key) {
 
 ````c:line-numbers=1
 typedef struct node_t {
-  int value;
+  int            value;
   struct node_t* next;
 } node_t;
 
 typedef struct queue_t {
-  node_t* head;
-  node_t* tail;
+  node_t*         head;
+  node_t*         tail;
   pthread_mutex_t headLock;
   pthread_mutex_t tailLock;
 } queue_t;
 
 void Queue_Init(queue_t* q) {
   node_t* tmp = malloc(sizeof(node_t));
-  tmp->next = NULL;
+  tmp->next   = NULL;
   q->head = q->tail = tmp;
   pthread_mutex_init(&q->headLock, NULL);
   pthread_mutex_init(&q->tailLock, NULL);
@@ -338,13 +338,13 @@ void Queue_Enqueue(queue_t* q, int value) {
 
   pthread_mutex_lock(&q->tailLock);
   q->tail->next = tmp;
-  q->tail = tmp;
+  q->tail       = tmp;
   pthread_mutex_unlock(&q->tailLock);
 }
 
 int Queue_Dequeue(queue_t* q, int* value) {
   pthread_mutex_lock(&q->headLock);
-  node_t* tmp = q->head;
+  node_t* tmp     = q->head;
   node_t* newHead = tmp->next;
   if (newHead == NULL) {
     pthread_mutex_unlock(&q->headLock);

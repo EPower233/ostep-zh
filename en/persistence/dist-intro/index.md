@@ -33,10 +33,10 @@ More fundamental however is packet loss due to lack of buffering within a networ
 ````c:no-line-numbers
 // client code
 int main(int argc, char* argv[]) {
-  int sd = UDP_Open(20000);
+  int                sd = UDP_Open(20000);
   struct sockaddr_in addrSnd, addrRcv;
-  int rc = UDP_FillSockAddr(&addrSnd, "cs.wisc.edu", 10000);
-  char message[BUFFER_SIZE];
+  int                rc = UDP_FillSockAddr(&addrSnd, "cs.wisc.edu", 10000);
+  char               message[BUFFER_SIZE];
   sprintf(message, "hello world");
   rc = UDP_Write(sd, &addrSnd, message, BUFFER_SIZE);
   if (rc > 0) rc = UDP_Read(sd, &addrRcv, message, BUFFER_SIZE);
@@ -51,8 +51,8 @@ int main(int argc, char* argv[]) {
   assert(sd > -1);
   while (1) {
     struct sockaddr_in addr;
-    char message[BUFFER_SIZE];
-    int rc = UDP_Read(sd, &addr, message, BUFFER_SIZE);
+    char               message[BUFFER_SIZE];
+    int                rc = UDP_Read(sd, &addr, message, BUFFER_SIZE);
     if (rc > 0) {
       char reply[BUFFER_SIZE];
       sprintf(reply, "goodbye world");
@@ -77,8 +77,8 @@ int UDP_Open(int port) {
   if ((sd = socket(AF_INET, SOCK_DGRAM, 0)) == -1) return -1;
   struct sockaddr_in myaddr;
   bzero(&myaddr, sizeof(myaddr));
-  myaddr.sin_family = AF_INET;
-  myaddr.sin_port = htons(port);
+  myaddr.sin_family      = AF_INET;
+  myaddr.sin_port        = htons(port);
   myaddr.sin_addr.s_addr = INADDR_ANY;
   if (bind(sd, (struct sockaddr*)&myaddr, sizeof(myaddr)) == -1) {
     close(sd);
@@ -90,11 +90,11 @@ int UDP_Open(int port) {
 int UDP_FillSockAddr(struct sockaddr_in* addr, char* hostname, int port) {
   bzero(addr, sizeof(struct sockaddr_in));
   addr->sin_family = AF_INET;      // host byte order
-  addr->sin_port = htons(port);    // network byte order
+  addr->sin_port   = htons(port);  // network byte order
   struct in_addr* in_addr;
   struct hostent* host_entry;
   if ((host_entry = gethostbyname(hostname)) == NULL) return -1;
-  in_addr = (struct in_addr*)host_entry->h_addr;
+  in_addr        = (struct in_addr*)host_entry->h_addr;
   addr->sin_addr = *in_addr;
   return 0;
 }

@@ -177,12 +177,12 @@ int use  = 0;
 
 void put(int value) {
   buffer[fill] = value;             // Line F1
-  fill = (fill + 1) % MAX;  // Line F2
+  fill         = (fill + 1) % MAX;  // Line F2
 }
 
 int get() {
   int tmp = buffer[use];      // Line G1
-  use = (use + 1) % MAX;  // Line G2
+  use     = (use + 1) % MAX;  // Line G2
   return tmp;
 }
 ````
@@ -321,7 +321,7 @@ This approach works (as desired), but does have some negatives, especially when 
 typedef struct _rwlock_t {
   sem_t lock;       // binary semaphore (basic lock)
   sem_t writelock;  // allow ONE writer/MANY readers
-  int readers;      // #readers in critical section
+  int   readers;    // #readers in critical section
 } rwlock_t;
 
 void rwlock_init(rwlock_t* rw) {
@@ -464,7 +464,7 @@ One subtle difference between our Zemaphore and pure semaphores as defined by Di
 
 ````c:line-numbers=1
 typedef struct __Zem_t {
-  int value;
+  int             value;
   pthread_cond_t  cond;
   pthread_mutex_t lock;
 } Zem_t;

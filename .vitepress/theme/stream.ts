@@ -1,3 +1,4 @@
+import { spoken } from './book-ui'
 import { withBase } from 'vitepress'
 import { mountTables } from './tables'
 import { parallelMeasure } from './parallel-measure'
@@ -132,7 +133,7 @@ export function mountReader(root: HTMLElement, refresh: () => void, progress: Pr
     nearby.unobserve(el)
     el.classList.remove('book-failed')
     el.setAttribute('aria-busy', 'true')
-    link.textContent = '正在载入…'
+    link.textContent = spoken('正在载入…','Loading…')
     try {
       const content = await read(piece, signal)
       if (!active() || !el.isConnected) return false
@@ -166,13 +167,13 @@ export function mountReader(root: HTMLElement, refresh: () => void, progress: Pr
       if (!active()) return false
       el.classList.add('book-failed')
       el.removeAttribute('aria-busy')
-      link.textContent = '载入失败，点此重试'
+      link.textContent = spoken('载入失败，点此重试','Unable to load. Try again')
       if (!link.nextElementSibling) {
         const full = document.createElement('a')
         const id = piece.ids.includes(fragment()) ? fragment() : piece.ids[0]
         full.href = link.href + (id ? '#' + encodeURIComponent(id) : '')
         full.target = '_self'
-        full.textContent = '打开完整章节'
+        full.textContent = spoken('打开完整章节','Open full section')
         link.after(full)
       }
       return false
@@ -273,8 +274,17 @@ export function mountReader(root: HTMLElement, refresh: () => void, progress: Pr
     const piece = { element, file, ids }
     pieces.set(element, piece)
     for (const id of ids) targets.set(id, piece)
-    element.querySelector('.book-load')!.textContent = '载入下文'
+    element.querySelector('.book-load')!.textContent = spoken('载入下文','Load more')
   }
+  if (pieces.size) window.addEventListener('book-ui-change', ()=>{
+    for (const el of pieces.keys()) {
+      const link = el.querySelector('.book-load')
+      if (!link) continue
+      link.textContent = el.hasAttribute('aria-busy') ? spoken('正在载入…','Loading…')
+        : el.classList.contains('book-failed') ? spoken('载入失败，点此重试','Unable to load. Try again') : spoken('载入下文','Load more')
+      if (link.nextElementSibling) link.nextElementSibling.textContent = spoken('打开完整章节','Open full section')
+    }
+  },{signal})
   if (!pieces.size) window.addEventListener('hashchange',()=>void jump(),{signal})
   if (pieces.size) {
     setEstimates()

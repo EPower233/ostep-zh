@@ -73,9 +73,9 @@ pthread_cond_signal(pthread_cond_t* c);
 ````
 
 ````c:line-numbers=1
-int done = 0;
-pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t c = PTHREAD_COND_INITIALIZER;
+int             done = 0;
+pthread_mutex_t m    = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t  c    = PTHREAD_COND_INITIALIZER;
 
 void thr_exit() {
   Pthread_mutex_lock(&m);
@@ -223,7 +223,7 @@ void* consumer(void* arg) {
 Now imagine that we have just a single producer and a single consumer. Obviously the `put()` and `get()` routines have critical sections within them, as `put()` updates the buffer, and `get()` reads from it. However, putting a lock around the code doesn’t work; we need something more.
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  cond;
 mutex_t mutex;
 
@@ -276,7 +276,7 @@ Here is where the problem occurs: another consumer ($T_{c2}$) sneaks in and cons
 The problem arises for a simple reason: after the producer woke $T_{c1}$, but before $T_{c1}$ ever ran, the state of the bounded buffer changed (thanks to $T_{c2}$). Signaling a thread only wakes them up; it is thus a hint that the state of the world has changed (in this case, that a value has been placed in the buffer), but there is no guarantee that when the woken thread runs, the state will still be as desired. This interpretation of what a signal means is often referred to as Mesa semantics, after the first research that built a condition variable in such a manner [[LR80](#ref-lr80)]; the contrast, referred to as Hoare semantics, is harder to build but provides a stronger guarantee that the woken thread will run immediately upon being woken [[H74](#ref-h74)]. Virtually every system ever built employs Mesa semantics.
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  cond;
 mutex_t mutex;
 
@@ -348,7 +348,7 @@ Let’s confirm you figured it out correctly, or perhaps let’s confirm that yo
 Because the consumer has emptied the buffer, it clearly should wake the producer. However, if it wakes the consumer $T_{c2}$ (which is definitely possible, depending on how the wait queue is managed), we have a problem. Specifically, the consumer $T_{c2}$ will wake up and find the buffer empty (c2), and go back to sleep (c3). The producer $T_{p}$, which has a value to put into the buffer, is left sleeping. The other consumer thread, $T_{c1}$, also goes back to sleep. All three threads are left sleeping, a clear bug; see [Figure 30.11](#fig-30-11) for the brutal step-by-step of this terrible calamity.
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  empty, fill;
 mutex_t mutex;
 
@@ -389,11 +389,11 @@ In the code, producer threads wait on the condition `empty`, and signals `fill`.
 int buffer[MAX];
 int fill_ptr = 0;
 int use_ptr  = 0;
-int count = 0;
+int count    = 0;
 
 void put(int value) {
   buffer[fill_ptr] = value;
-  fill_ptr = (fill_ptr + 1) % MAX;
+  fill_ptr         = (fill_ptr + 1) % MAX;
   count++;
 }
 
@@ -408,7 +408,7 @@ int get() {
 <p id="fig-30-13" class="figure-caption"><em>Figure 30.13: The Correct Put And Get Routines</em></p>
 
 ````c:line-numbers=1
-int loops;  // must initialize somewhere...
+int     loops;  // must initialize somewhere...
 cond_t  empty, fill;
 mutex_t mutex;
 
@@ -464,7 +464,7 @@ int bytesLeft = MAX_HEAP_SIZE;
 // need lock and condition too
 cond_t  c;
 mutex_t m;
-void* allocate(int size) {
+void*   allocate(int size) {
   Pthread_mutex_lock(&m);
   while (bytesLeft < size) Pthread_cond_wait(&c, &m);
   void* ptr = ...;  // get mem from heap

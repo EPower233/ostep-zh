@@ -97,12 +97,12 @@ void unlock() {
 >
 > void init() {
 >   flag[0] = flag[1] = 0;  // 1->thread wants to grab lock
->   turn = 0;  // whose turn? (thread 0 or 1?)
+>   turn              = 0;  // whose turn? (thread 0 or 1?)
 > }
 >
 > void lock() {
 >   flag[self] = 1;         // self: thread ID of caller
->   turn = 1 - self;  // make it other thread's turn
+>   turn       = 1 - self;  // make it other thread's turn
 >   while ((flag[1 - self] == 1) && (turn == 1 - self));  // spin-wait
 > }
 >
@@ -354,7 +354,7 @@ typedef struct lock_t {
 
 void lock_init(lock_t* lock) {
   lock->ticket = 0;
-  lock->turn = 0;
+  lock->turn   = 0;
 }
 
 void lock(lock_t* lock) {
@@ -424,8 +424,8 @@ void unlock() {
 
 ````c:line-numbers=1
 typedef struct __lock_t {
-  int flag;
-  int guard;
+  int      flag;
+  int      guard;
   queue_t* q;
 } lock_t;
 

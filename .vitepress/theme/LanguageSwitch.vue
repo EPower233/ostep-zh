@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useBookUI } from './book-ui'
+const {tr} = useBookUI()
 const props=defineProps<{ active: string, compact?: boolean }>()
 defineEmits<{ choose:[lang:string] }>()
 </script>
 <template>
-  <div class="edition-language" role="group" aria-label="正文语言" :class="{compact}">
-    <button type="button" v-for="(label,key) in {zh:'中文',en:'English',bi:compact?'对照':'中英对照'}" :key="key"
+  <div class="edition-language" role="group" :aria-label="tr('正文语言','Language')" :class="{compact}">
+    <button type="button" v-for="(label,key) in {zh:'中文',en:'English',bi:tr(compact?'对照':'中英对照',compact?'Both':'Bilingual')}" :key="key"
        :aria-pressed="props.active===key" @click="$emit('choose',key)">{{label}}</button>
   </div>
 </template>

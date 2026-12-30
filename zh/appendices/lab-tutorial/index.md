@@ -87,7 +87,7 @@ prompt> gcc -O hw.c     # -O: to turn on optimization
 ````c:no-line-numbers
 #include <math.h>
 ...
-Link with -lm.
+Link with - lm.
 ````
 
 你已经应该理解了第一行——你需要 `#include` 数学库，它位于文件系统的标准位置（即 `/usr/include/math.h`）。但是，下一行告诉你如何将程序与数学库“链接”。有许多有用的库可以链接。其中许多都放在 `/usr/lib` 中，数学库也确实在这里。
@@ -305,7 +305,7 @@ SYNOPSIS
 #include <sys/stat.h>
 #include <fcntl.h>
 
-int open(const char* path, int oflag, /* mode_t mode */ ...);
+int open(const char* path, int oflag, /* mode_t mode */...);
 ````
 
 这告诉你包含头文件 `sys/types.h`、`sys/stat.h` 和 `fcntl.h`，以便使用 `open` 调用。它还告诉你要传递给 `open` 的参数，即名为 `path` 的字符串和整数标志 `oflag`，以及指定文件模式的可选参数。如果你需要链接某个库以使用该调用，这里也会告诉你。

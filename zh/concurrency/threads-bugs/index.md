@@ -102,7 +102,7 @@ void mMain(...) {
 ````c:line-numbers=1
 pthread_mutex_t mtLock = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t  mtCond = PTHREAD_COND_INITIALIZER;
-int mtInit = 0;
+int             mtInit = 0;
 
 // Thread 1:
 void init() {
@@ -288,7 +288,7 @@ void insert(int value) {
   assert(n != NULL);
   n->value = value;
   n->next  = head;
-  head = n;
+  head     = n;
 }
 ````
 
@@ -301,7 +301,7 @@ void insert(int value) {
   n->value = value;
   pthread_mutex_lock(listlock);  // begin critical section
   n->next = head;
-  head = n;
+  head    = n;
   pthread_mutex_unlock(listlock);  // end critical section
 }
 ````

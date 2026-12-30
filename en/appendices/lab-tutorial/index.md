@@ -86,7 +86,7 @@ However, some library routines do not reside in the C library, and therefore you
 ````c:no-line-numbers
 #include <math.h>
 ...
-Link with -lm.
+Link with - lm.
 ````
 
 The first line you already should understand — you need to `#include` the math library, which is found in the standard location in the file system (i.e., `/usr/include/math.h`). However, what the next line is telling you is how to “link” your program with the math library. A number of useful libraries exist and can be linked with; many of those reside in `/usr/lib`; it is indeed where the math library is found.
@@ -302,7 +302,7 @@ SYNOPSIS
 #include <sys/stat.h>
 #include <fcntl.h>
 
-int open(const char* path, int oflag, /* mode_t mode */ ...);
+int open(const char* path, int oflag, /* mode_t mode */...);
 ````
 
 That tells you to include the headers `sys/types.h`, `sys/stat.h`, and `fcntl.h` in order to use the `open` call. It also tells you about the parameters to pass to `open`, namely a string called `path`, and integer flag `oflag`, and an optional argument to specify the `mode` of the file. If there were any libraries you needed to link with to use the call, it would tell you that here too.

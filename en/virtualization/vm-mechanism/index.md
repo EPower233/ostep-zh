@@ -31,8 +31,8 @@ To understand better what we need to do to implement address translation, and wh
 ````c:no-line-numbers
 void func() {
   int x = 3000;   // thanks, Perry.
-  x = x + 3;  // line of code we are interested in
-                  ...
+  x     = x + 3;  // line of code we are interested in
+  ...
 ````
 
 The compiler turns this line of code into assembly, which might look something like this (in x86 assembly). Use `objdump` on Linux or `otool` on a Mac to disassemble it:

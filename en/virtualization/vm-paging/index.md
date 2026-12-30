@@ -120,8 +120,8 @@ Again, let’s just examine the explicit reference to address 21 and not worry a
 To do so, the hardware must know where the page table is for the currently-running process. Let’s assume for now that a single page-table base register contains the physical address of the starting location of the page table. To find the location of the desired PTE, the hardware will thus perform the following functions:
 
 ````c:no-line-numbers
-VPN     = (VirtualAddress & VPN_MASK) >> SHIFT
-PTEAddr = PageTableBaseRegister + (VPN * sizeof(PTE))
+VPN = (VirtualAddress & VPN_MASK) >> SHIFT PTEAddr
+    = PageTableBaseRegister + (VPN * sizeof(PTE))
 ````
 
 In our example, `VPN_MASK` would be set to `0x30` (hex 30, or binary 110000) which picks out the VPN bits from the full virtual address; `SHIFT` is set to 4 (the number of bits in the offset), such that we move the VPN bits down to form the correct integer virtual page number. For example, with virtual address 21 (010101), and masking turns this value into 010000; the shift turns it into 01, or virtual page 1, as desired. We then use this value as an index into the array of PTEs pointed to by the page table base register.
@@ -129,8 +129,7 @@ In our example, `VPN_MASK` would be set to `0x30` (hex 30, or binary 110000) whi
 Once this physical address is known, the hardware can fetch the PTE from memory, extract the PFN, and concatenate it with the offset from the virtual address to form the desired physical address. Specifically, you can think of the PFN being left-shifted by `SHIFT`, and then bitwise OR’d with the offset to form the final address as follows:
 
 ````c:no-line-numbers
-offset   = VirtualAddress & OFFSET_MASK
-PhysAddr = (PFN << SHIFT) | offset
+offset = VirtualAddress& OFFSET_MASK PhysAddr = (PFN << SHIFT) | offset
 ````
 
 Finally, the hardware can fetch the desired data from memory and put it into register `eax`. The program has now succeeded at loading a value from memory!

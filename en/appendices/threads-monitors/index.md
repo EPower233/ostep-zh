@@ -35,7 +35,7 @@ How does the monitor do this? Simple: with a lock. Whenever a thread tries to ca
 ````c:no-line-numbers
 class account {
 private:
-  int balance = 0;
+  int             balance = 0;
   pthread_mutex_t monitor;
 
 public:
@@ -65,30 +65,30 @@ You might wonder why monitors were invented at all, instead of just using explic
 ````c:no-line-numbers
 monitor class BoundedBuffer {
 private:
-  int buffer[MAX];
-  int fill, use;
-  int fullEntries = 0;
+  int    buffer[MAX];
+  int    fill, use;
+  int    fullEntries = 0;
   cond_t empty;
   cond_t full;
 
 public:
   void produce(int element) {
-    if (fullEntries == MAX)         // line P0
-      wait(&empty);                 // line P1
-    buffer[fill] = element;         // line P2
-    fill = (fill + 1) % MAX;        // line P3
-    fullEntries++;                  // line P4
-    signal(&full);                  // line P5
+    if (fullEntries == MAX)           // line P0
+      wait(&empty);                   // line P1
+    buffer[fill] = element;           // line P2
+    fill         = (fill + 1) % MAX;  // line P3
+    fullEntries++;                    // line P4
+    signal(&full);                    // line P5
   }
 
   int consume() {
-    if (fullEntries == 0)     // line C0
-      wait(&full);            // line C1
-    int tmp = buffer[use];    // line C2
-    use = (use + 1) % MAX;    // line C3
-    fullEntries--;            // line C4
-    signal(&empty);           // line C5
-    return tmp;               // line C6
+    if (fullEntries == 0)       // line C0
+      wait(&full);              // line C1
+    int tmp = buffer[use];      // line C2
+    use     = (use + 1) % MAX;  // line C3
+    fullEntries--;              // line C4
+    signal(&empty);             // line C5
+    return tmp;                 // line C6
   }
 };
 ````
@@ -155,12 +155,11 @@ P5 (Con1: ready)
 <p id="fig-d-4" class="figure-caption"><em>Figure D.4: Why the Code doesn’t work with Hoare Semantics</em></p>
 
 ````c:no-line-numbers
-public:
-void produce(int element) {
+public : void produce(int element) {
   while (fullEntries == MAX)        // line P0 (CHANGED IF->WHILE)
     wait(&empty);                   // line P1
   buffer[fill] = element;           // line P2
-  fill = (fill + 1) % MAX;          // line P3
+  fill         = (fill + 1) % MAX;  // line P3
   fullEntries++;                    // line P4
   signal(&full);                    // line P5
 }
@@ -169,7 +168,7 @@ int consume() {
   while (fullEntries == 0)    // line C0 (CHANGED IF->WHILE)
     wait(&full);              // line C1
   int tmp = buffer[use];      // line C2
-  use = (use + 1) % MAX;      // line C3
+  use     = (use + 1) % MAX;  // line C3
   fullEntries--;              // line C4
   signal(&empty);             // line C5
   return tmp;                 // line C6
@@ -223,23 +222,22 @@ In their paper on Mesa, Lampson and Redell also point out a few places where a d
 
 ````c:no-line-numbers
 monitor class allocator {
-  int available;  // how much memory is available?
+  int    available;  // how much memory is available?
   cond_t c;
 
-void* allocate(int size) {
-  while (size > available) wait(&c);
-  available -= size;
-  // and then do whatever the allocator should do
-  // and return a chunk of memory
-}
+  void* allocate(int size) {
+    while (size > available) wait(&c);
+    available -= size;
+    // and then do whatever the allocator should do
+    // and return a chunk of memory
+  }
 
-void free(void* pointer, int size) {
-  // free up some memory
-  available += size;
-  signal(&c);
-}
-}
-;
+  void free(void* pointer, int size) {
+    // free up some memory
+    available += size;
+    signal(&c);
+  }
+};
 ````
 
 <p id="fig-d-7" class="figure-caption"><em>Figure D.7: A Simple Memory Allocator</em></p>
@@ -259,7 +257,9 @@ You can probably see a lot of similarities between monitors and semaphores. Not 
 ````c:no-line-numbers
 monitor class Semaphore {
   int s;  // value of the semaphore
-  Semaphore(int value) { s = value; }
+  Semaphore(int value) {
+    s = value;
+  }
   void wait() {
     while (s <= 0) wait();
     s--;
@@ -282,37 +282,37 @@ To use this class as a binary semaphore (i.e., a lock), you just initialize the 
 ````c:no-line-numbers
 class BoundedBuffer {
 private:
-  int buffer[MAX];
-  int fill, use;
-  int fullEntries;
+  int             buffer[MAX];
+  int             fill, use;
+  int             fullEntries;
   pthread_mutex_t monitor;  // monitor lock
   pthread_cond_t  empty;
   pthread_cond_t  full;
 
 public:
-BoundedBuffer() {
-  use = fill = fullEntries = 0;
-}
-void produce(int element) {
-  pthread_mutex_lock(&monitor);
-  while (fullEntries == MAX) pthread_cond_wait(&empty, &monitor);
-  buffer[fill] = element;
-  fill = (fill + 1) % MAX;
-  fullEntries++;
-  pthread_cond_signal(&full);
-  pthread_mutex_unlock(&monitor);
-}
+  BoundedBuffer() {
+    use = fill = fullEntries = 0;
+  }
+  void produce(int element) {
+    pthread_mutex_lock(&monitor);
+    while (fullEntries == MAX) pthread_cond_wait(&empty, &monitor);
+    buffer[fill] = element;
+    fill         = (fill + 1) % MAX;
+    fullEntries++;
+    pthread_cond_signal(&full);
+    pthread_mutex_unlock(&monitor);
+  }
 
-int consume() {
-  pthread_mutex_lock(&monitor);
-  while (fullEntries == 0) pthread_cond_wait(&full, &monitor);
-  int tmp = buffer[use];
-  use = (use + 1) % MAX;
-  fullEntries--;
-  pthread_cond_signal(&empty);
-  pthread_mutex_unlock(&monitor);
-  return tmp;
-}
+  int consume() {
+    pthread_mutex_lock(&monitor);
+    while (fullEntries == 0) pthread_cond_wait(&full, &monitor);
+    int tmp = buffer[use];
+    use     = (use + 1) % MAX;
+    fullEntries--;
+    pthread_cond_signal(&empty);
+    pthread_mutex_unlock(&monitor);
+    return tmp;
+  }
 }
 ````
 
@@ -342,10 +342,16 @@ To remedy this problem, one can again use the broadcast solution. In Java, one c
 
 ````c:no-line-numbers
 public class SynchronizedCounter {
-  private int c = 0;
-  public synchronized void increment() { c++; }
-  public synchronized void decrement() { c--; }
-  public synchronized int value() { return c; }
+  private int              c = 0;
+  public synchronized void increment() {
+    c++;
+  }
+  public synchronized void decrement() {
+    c--;
+  }
+  public synchronized int value() {
+    return c;
+  }
 }
 ````
 

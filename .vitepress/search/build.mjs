@@ -50,9 +50,10 @@ function passages(html, lang) {
       else body += token
       continue
     }
-    // Only direct children of parallel rows select a language. Inline foreign
-    // terms and labels inside the selected column are part of the same text.
-    const column = !slash && rowDepth === 1 && token.includes('lang=') && attr(token, 'lang').split('-')[0]
+    // Inline foreign terms belong to the text. Generated bilingual labels,
+    // like parallel rows, should contribute only their selected translation.
+    const column = !slash && (rowDepth === 1 || token.includes('book-local-')) &&
+      token.includes('lang=') && attr(token, 'lang').split('-')[0]
     if (!slash && (((column === 'zh' || column === 'en') && column !== lang) ||
       /^(?:svg|button|script|style)$/.test(name) ||
       (/^(?:span|a|div|sup)$/.test(name) && hidden.test(token)))) {
@@ -169,16 +170,37 @@ export async function buildSearch(root, dist, { outputDir = join(dist, 'book-sea
   }
   const catalog = JSON.parse(readFileSync(join(root, '.vitepress', 'book-catalog.json'), 'utf8').replace(/^\uFEFF/, ''))
   const groups = [...new Set(catalog.pages.map(page => page.group))]
+  // Keep original group keys for filtering. Some books have separate Chinese
+  // and English routes for the same chapter, others use one bilingual route.
+  const byPath = new Map(catalog.pages.map(page => [page.path, page]))
+  const englishGroup = new Map()
+  for (const page of catalog.pages) {
+    const peer = byPath.get(page.pair)
+    const name = page.eg || page.enGroup || (peer?.lang === 'en' && peer.group)
+    if (name && !englishGroup.has(page.group)) englishGroup.set(page.group, name)
+  }
+  if (groups.includes('书后材料') && !englishGroup.has('书后材料')) englishGroup.set('书后材料', 'Back Matter')
+  const groupsEn = Object.fromEntries(englishGroup)
   const exampleLang = catalog.pages.some(page => page.lang !== 'en') ? 'zh' : 'en'
   const examples = new Set()
+  const examplesEn = new Set()
   for (const page of catalog.pages) {
     const file = page.path.replaceAll('\\', '/').replace(/\.md$/, '.html')
     const url = '/' + file.replace(/(^|\/)index\.html$/, '$1').split('/').map(encodeURIComponent).join('/')
     for (const [lang, rows] of pageRows(readFileSync(join(input, file), 'utf8'), file, page.lang)) {
-      pages.push([docs, url, rows[0].title, page.group, lang])
+      const peer = byPath.get(page.pair)
+      const titleEn = page.enTitle || (peer?.lang === 'en' && peer.title)
+      const entry = [docs, url, rows[0].title, page.group, lang]
+      if (lang === 'zh' && titleEn) entry.push(titleEn)
+      pages.push(entry)
       for (const row of rows) {
         if (row.heading && !exercise.test(row.title)) {
           headings.push([docs, row.title, row.anchor])
+          if (examplesEn.size < 4 && lang === 'en' && !/书前|书后|前置|附录|索引|^(?:Front|Back) Matter|^Appendix/i.test(page.group)) {
+            const label = row.title.replace(/^(?:(?:chapter|section)\s+)?§?\d+(?:\.\d+)*[\s.·:-]+/i, '').trim()
+            if (label.length >= 3 && label.length <= 36 && /[a-z]/i.test(label) && !/\p{Script=Han}/u.test(label) &&
+              !/^(?:contents|copyright|preface|exercises?|answers?|notes|summary)$/i.test(label)) examplesEn.add(label)
+          }
           if (examples.size < 4 && lang === exampleLang && !/书前|书后|前置|附录|索引/.test(page.group)) {
             const label = row.title.replace(/^(?:第\s*\d+\s*[章节篇部]|§?\d+(?:\.\d+)*)[、\s.:：-]+/, '').trim()
             if (label.length >= 2 && label.length <= 16 && words(label).length &&
@@ -204,6 +226,6 @@ export async function buildSearch(root, dist, { outputDir = join(dist, 'book-sea
   const version = hash.update(JSON.stringify(pages)).digest('hex').slice(0, 12)
   const manifest = { version, pages, headings, blocks }
   writeFileSync(join(out, 'index.json'), JSON.stringify(manifest))
-  writeFileSync(join(out, 'scopes.json'), JSON.stringify({ groups, examples: [...examples] }))
+  writeFileSync(join(out, 'scopes.json'), JSON.stringify({ groups, groupsEn, examples: [...examples], examplesEn: [...examplesEn] }))
   console.log('搜索索引：', catalog.pages.length, '页，', docs, '段，', blocks.length, '个正文分片。')
 }

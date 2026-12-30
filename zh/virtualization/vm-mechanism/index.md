@@ -31,8 +31,8 @@
 ````c:no-line-numbers
 void func() {
   int x = 3000;   // thanks, Perry.
-  x = x + 3;  // line of code we are interested in
-                  ...
+  x     = x + 3;  // line of code we are interested in
+  ...
 ````
 
 编译器将这行代码转化为汇编语句，可能像下面这样（x86 汇编）。我们可以用 Linux 的 `objdump` 或者 Mac 的 `otool` 将它反汇编：

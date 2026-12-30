@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useBookUI } from './book-ui'
 import { useRoute } from 'vitepress'
 
+const { tr } = useBookUI()
 const route = useRoute()
 const dialog = ref<HTMLDialogElement>()
 const viewport = ref<HTMLDivElement>()
 const formula = ref<HTMLDivElement>()
 const fallback = ref<HTMLTextAreaElement>()
 const tex = ref('')
-const notice = ref('')
+const copied = ref(false)
 const manual = ref(false)
 const scale = ref(1)
 let active: HTMLElement | undefined
@@ -126,8 +128,8 @@ async function copyTex() {
   try {
     await navigator.clipboard.writeText(tex.value)
     if (active !== source) return
-    notice.value = '已复制'
-    timer = setTimeout(() => { notice.value = '' }, 1800)
+    copied.value = true
+    timer = setTimeout(() => { copied.value = false }, 1800)
   } catch {
     if (active !== source) return
     manual.value = true
@@ -154,7 +156,8 @@ function reset(restore = true) {
   clearTimeout(timer)
   observer?.disconnect()
   formula.value?.replaceChildren()
-  tex.value = notice.value = ''
+  tex.value = ''
+  copied.value = false
   manual.value = false
   if (restore && active?.isConnected && active.tabIndex >= 0) active.focus({ preventScroll: true })
   active = undefined
@@ -191,22 +194,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" class="book-math-viewer" aria-label="查看公式"
+  <dialog ref="dialog" class="book-math-viewer" :aria-label="tr('查看公式', 'Formula viewer')"
     @close="!dialog?.open && reset()" @keydown.stop="keys">
     <div class="bar">
-      <span class="title">公式</span>
-      <button type="button" aria-label="缩小" title="缩小 (−)" :disabled="scale <= .25" @click="zoom(.8)">−</button>
+      <span class="title">{{ tr('公式', 'Formula') }}</span>
+      <button type="button" :aria-label="tr('缩小', 'Zoom out')" :title="tr('缩小 (−)', 'Zoom out (−)')" :disabled="scale <= .25" @click="zoom(.8)">−</button>
       <output>{{ Math.round(scale * 100) }}%</output>
-      <button type="button" aria-label="放大" title="放大 (+)" :disabled="scale >= 5" @click="zoom(1.25)">+</button>
-      <button type="button" title="适合宽度 (W)" @click="fit">适宽</button>
-      <button v-if="tex" type="button" class="copy" aria-live="polite" @click="copyTex">{{ notice || '复制 LaTeX' }}</button>
-      <button type="button" title="返回正文 (Esc)" @click="dialog?.close()">返回</button>
+      <button type="button" :aria-label="tr('放大', 'Zoom in')" :title="tr('放大 (+)', 'Zoom in (+)')" :disabled="scale >= 5" @click="zoom(1.25)">+</button>
+      <button type="button" :title="tr('适合宽度 (W)', 'Fit to width (W)')" @click="fit">{{ tr('适宽', 'Fit width') }}</button>
+      <button v-if="tex" type="button" class="copy" aria-live="polite" @click="copyTex">{{ copied ? tr('已复制', 'Copied') : tr('复制 LaTeX', 'Copy LaTeX') }}</button>
+      <button type="button" :title="tr('返回正文 (Esc)', 'Back to text (Esc)')" @click="dialog?.close()">{{ tr('返回', 'Back') }}</button>
     </div>
-    <div ref="viewport" class="viewport" tabindex="0" autofocus aria-label="公式阅读区">
+    <div ref="viewport" class="viewport" tabindex="0" autofocus :aria-label="tr('公式阅读区', 'Formula display')">
       <div class="sheet"><div ref="formula" class="formula"></div></div>
     </div>
     <label v-if="manual">
-      请手动复制下方 LaTeX
+      {{ tr('请手动复制下方 LaTeX', 'Copy the LaTeX below manually.') }}
       <textarea ref="fallback" :value="tex" readonly spellcheck="false" />
     </label>
   </dialog>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useBookUI } from './book-ui'
 import type { ReadingMark } from './reading-marks'
+const { tr } = useBookUI()
 const props = defineProps<{ mark: ReadingMark, save: (mark:ReadingMark, note:string)=>boolean }>()
 const editing=ref(false)
 const draft=ref('')
@@ -14,13 +16,13 @@ function write() {
 <template>
   <div class="note-field">
     <template v-if="editing">
-      <textarea aria-label="书签笔记" maxlength="4000" v-model="draft" rows="4" placeholder="写下笔记" @keydown.ctrl.enter.prevent="write"></textarea>
-      <div v-if="error" role="alert">保存未成功，请保留草稿并检查其他标签页的更改。</div>
-      <button @click="write">保存笔记</button><button @click="editing=false">取消</button>
+      <textarea :aria-label="tr('书签笔记', 'Bookmark note')" maxlength="4000" v-model="draft" rows="4" :placeholder="tr('写下笔记', 'Write a note')" @keydown.ctrl.enter.prevent="write"></textarea>
+      <div v-if="error" role="alert">{{ tr('保存未成功，请保留草稿并检查其他标签页的更改。', 'Could not save your note. Keep a copy of your draft and check for changes in other tabs.') }}</div>
+      <button @click="write">{{ tr('保存笔记', 'Save note') }}</button><button @click="editing=false">{{ tr('取消', 'Cancel') }}</button>
     </template>
     <template v-else>
       <p v-if="mark.note">{{ mark.note }}</p>
-      <button @click="start">{{mark.note?'编辑笔记':'添加笔记'}}</button>
+      <button @click="start">{{ mark.note ? tr('编辑笔记', 'Edit note') : tr('添加笔记', 'Add note') }}</button>
     </template>
   </div>
 </template>

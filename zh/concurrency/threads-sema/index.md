@@ -226,12 +226,12 @@ int use  = 0;
 
 void put(int value) {
   buffer[fill] = value;             // line f1
-  fill = (fill + 1) % MAX;  // line f2
+  fill         = (fill + 1) % MAX;  // line f2
 }
 
 int get() {
   int tmp = buffer[use];      // line g1
-  use = (use + 1) % MAX;  // line g2
+  use     = (use + 1) % MAX;  // line g2
   return tmp;
 }
 ````
@@ -297,22 +297,22 @@ sem_t mutex;
 void* producer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&mutex);   // line p0 (NEW LINE)
-    sem_wait(&empty);   // line p1
-    put(i);             // line p2
-    sem_post(&full);    // line p3
-    sem_post(&mutex);   // line p4 (NEW LINE)
+    sem_wait(&mutex);  // line p0 (NEW LINE)
+    sem_wait(&empty);  // line p1
+    put(i);            // line p2
+    sem_post(&full);   // line p3
+    sem_post(&mutex);  // line p4 (NEW LINE)
   }
 }
 
 void* consumer(void* arg) {
   int i;
   for (i = 0; i < loops; i++) {
-    sem_wait(&mutex);   // line c0 (NEW LINE)
-    sem_wait(&full);    // line c1
-    int tmp = get();    // line c2
-    sem_post(&empty);   // line c3
-    sem_post(&mutex);   // line c4 (NEW LINE)
+    sem_wait(&mutex);  // line c0 (NEW LINE)
+    sem_wait(&full);   // line c1
+    int tmp = get();   // line c2
+    sem_post(&empty);  // line c3
+    sem_post(&mutex);  // line c4 (NEW LINE)
     printf("%d\n", tmp);
   }
 }
@@ -391,7 +391,7 @@ int main(int argc, char* argv[]) {
 typedef struct _rwlock_t {
   sem_t lock;       // binary semaphore (basic lock)
   sem_t writelock;  // used to allow ONE writer or MANY readers
-  int readers;      // count of readers reading in critical section
+  int   readers;    // count of readers reading in critical section
 } rwlock_t;
 
 void rwlock_init(rwlock_t* rw) {
@@ -526,7 +526,7 @@ void getforks(int p) {
 
 ````c:line-numbers=1
 typedef struct __Zem_t {
-  int value;
+  int             value;
   pthread_cond_t  cond;
   pthread_mutex_t lock;
 } Zem_t;

@@ -13,7 +13,7 @@ The first thing you have to be able to do to write a multi-threaded program is t
 
 ````c:no-line-numbers
 #include <pthread.h>
-int pthread_create(pthread_t* thread,
+int pthread_create(pthread_t*            thread,
                    const pthread_attr_t* attr,
                    void* (*start_routine)(void*),
                    void* arg);
@@ -62,7 +62,7 @@ void* mythread(void* arg) {
 
 int main(int argc, char* argv[]) {
   pthread_t p;
-  myarg_t args = {10, 20};
+  myarg_t   args = {10, 20};
 
   int rc = pthread_create(&p, NULL, mythread, &args);
   ...
@@ -101,15 +101,15 @@ typedef struct {
 
 void* mythread(void* arg) {
   myret_t* rvals = Malloc(sizeof(myret_t));
-  rvals->x = 1;
-  rvals->y = 2;
+  rvals->x       = 1;
+  rvals->y       = 2;
   return (void*)rvals;
 }
 
 int main(int argc, char* argv[]) {
   pthread_t p;
   myret_t*  rvals;
-  myarg_t args = {10, 20};
+  myarg_t   args = {10, 20};
   Pthread_create(&p, NULL, mythread, &args);
   Pthread_join(p, (void**)&rvals);
   printf("returned %d %d\n", rvals->x, rvals->y);
@@ -130,7 +130,7 @@ void* mythread(void* arg) {
 }
 
 int main(int argc, char* argv[]) {
-  pthread_t p;
+  pthread_t     p;
   long long int rvalue;
   Pthread_create(&p, NULL, mythread, (void*)100);
   Pthread_join(p, (void**)&rvalue);

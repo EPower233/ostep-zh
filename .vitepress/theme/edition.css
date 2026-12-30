@@ -115,3 +115,14 @@ html[data-book-language="bi"] .vp-doc .reading-text .book-twin.book-span[data-ki
 html[data-book-language="bi"] .vp-doc .reading-text .book-twin.book-span > [lang] {
   width:100%; min-width:0; margin-inline:auto;
 }
+
+@media(max-width:479px) {
+  html[lang="en"] .Layout .VPLocalNav .container :is(.menu,.VPLocalNavOutlineDropdown button,.local-guide-toggle) {
+    padding-inline: 8px; white-space: nowrap;
+  }
+  html[lang="en"] .Layout .VPLocalNav .container { padding-inline: 4px }
+}
+@media(max-width:380px) {
+  html[lang="en"] .Layout .VPLocalNav .container :is(.book-type-toggle,.book-mark-toggle) { width:32px }
+}
+html[lang="en"] .VPNavBarTitle .title { min-width:0 }

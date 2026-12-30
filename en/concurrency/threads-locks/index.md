@@ -288,7 +288,7 @@ int LoadLinked(int* ptr) {
 }
 
 int StoreConditional(int* ptr, int value) {
-  if (no update to *ptr since LL to this addr) {
+  if (no update to * ptr since LL to this addr) {
     *ptr = value;
     return 1;  // success!
   } else {
@@ -349,7 +349,7 @@ typedef struct __lock_t {
 
 void lock_init(lock_t* lock) {
   lock->ticket = 0;
-  lock->turn = 0;
+  lock->turn   = 0;
 }
 
 void lock(lock_t* lock) {
@@ -413,8 +413,8 @@ The real problem with some previous approaches (other than the ticket lock) is t
 
 ````c:line-numbers=1
 typedef struct __lock_t {
-  int flag;
-  int guard;
+  int      flag;
+  int      guard;
   queue_t* q;
 } lock_t;
 

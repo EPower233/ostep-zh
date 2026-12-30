@@ -53,9 +53,7 @@ Now let’s consider a simple loop that accesses each array element, something t
 
 ````c:no-line-numbers
 int i, sum = 0;
-for (i = 0; i < 10; i++) {
-  sum += a[i];
-}
+for (i = 0; i < 10; i++) { sum += a[i]; }
 ````
 
 For the sake of simplicity, we will pretend that the only memory accesses the loop generates are to the array (ignoring the variables `i` and `sum`, as well as the instructions themselves). When the first array element (`a[0]`) is accessed, the CPU will see a load to virtual address 100. The hardware extracts the VPN from this (VPN=06), and uses that to check the TLB for a valid translation. Assuming this is the first time the program accesses the array, the result will be a TLB miss.
@@ -263,9 +261,7 @@ In this homework, you are to measure the size and cost of accessing a TLB. The i
 
 ````c:no-line-numbers
 int jump = PAGESIZE / sizeof(int);
-for (i = 0; i < NUMPAGES * jump; i += jump) {
-  a[i] += 1;
-}
+for (i = 0; i < NUMPAGES * jump; i += jump) { a[i] += 1; }
 ````
 
 In this loop, one integer per page of the array `a` is updated, up to the number of pages specified by `NUMPAGES`. By timing such a loop repeatedly (say, a few hundred million times in another loop around this one, or however many loops are needed to run for a few seconds), you can time how long each access takes (on average). By looking for jumps in cost as `NUMPAGES` increases, you can roughly determine how big the first-level TLB is, determine whether a second-level TLB exists (and how big it is if it does), and in general get a good sense of how TLB hits and misses can affect performance.

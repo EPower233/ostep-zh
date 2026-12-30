@@ -50,7 +50,7 @@ void* mythread(void* arg) {
 
 int main(int argc, char* argv[]) {
   pthread_t p1, p2;
-  int rc;
+  int       rc;
   printf("main: begin\n");
   Pthread_create(&p1, NULL, mythread, "A");
   Pthread_create(&p2, NULL, mythread, "B");

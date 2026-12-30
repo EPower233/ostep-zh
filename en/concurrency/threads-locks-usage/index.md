@@ -51,7 +51,7 @@ From the top line in the figure (labeled ’Precise’), you can see that the pe
 
 ````c:line-numbers=1
 typedef struct __counter_t {
-  int value;
+  int             value;
   pthread_mutex_t lock;
 } counter_t;
 
@@ -106,18 +106,18 @@ The lower line in [Figure 29.5](#fig-29-5) (labeled ‘Approximate’, on page 6
 
 ````c:line-numbers=1
 typedef struct __counter_t {
-  int global;          // global count
+  int             global;          // global count
   pthread_mutex_t glock;           // global lock
-  int local[NUMCPUS];  // per-CPU count
+  int             local[NUMCPUS];  // per-CPU count
   pthread_mutex_t llock[NUMCPUS];  // ... and locks
-  int threshold;       // update freq
+  int             threshold;       // update freq
 } counter_t;
 
 // init: record threshold, init locks, init values
 //       of all local counts and global count
 void init(counter_t* c, int threshold) {
   c->threshold = threshold;
-  c->global = 0;
+  c->global    = 0;
   pthread_mutex_init(&c->glock, NULL);
   int i;
   for (i = 0; i < NUMCPUS; i++) {
@@ -186,12 +186,12 @@ As for the lookup routine, it is a simple code transformation to jump out of the
 ````c:line-numbers=1
 // basic node structure
 typedef struct __node_t {
-  int key;
+  int              key;
   struct __node_t* next;
 } node_t;
 // basic list structure (one used per list)
 typedef struct __list_t {
-  node_t* head;
+  node_t*         head;
   pthread_mutex_t lock;
 } list_t;
 void List_Init(list_t* L) {
@@ -209,7 +209,7 @@ int List_Insert(list_t* L, int key) {
   }
   new->key  = key;
   new->next = L->head;
-  L->head = new;
+  L->head   = new;
   pthread_mutex_unlock(&L->lock);
   return 0;  // success
 }
@@ -248,7 +248,7 @@ int List_Insert(list_t* L, int key) {
   // just lock critical section
   pthread_mutex_lock(&L->lock);
   new->next = L->head;
-  L->head = new;
+  L->head   = new;
   pthread_mutex_unlock(&L->lock);
   return 0;  // success
 }
@@ -296,17 +296,17 @@ Queues are commonly used in multi-threaded applications. However, the type of qu
 
 ````c:line-numbers=1
 typedef struct __node_t {
-  int value;
+  int              value;
   struct __node_t* next;
 } node_t;
 typedef struct __queue_t {
-  node_t* head;
-  node_t* tail;
+  node_t*         head;
+  node_t*         tail;
   pthread_mutex_t head_lock, tail_lock;
 } queue_t;
 void Queue_Init(queue_t* q) {
   node_t* tmp = malloc(sizeof(node_t));
-  tmp->next = NULL;
+  tmp->next   = NULL;
   q->head = q->tail = tmp;
   pthread_mutex_init(&q->head_lock, NULL);
   pthread_mutex_init(&q->tail_lock, NULL);
@@ -319,12 +319,12 @@ void Queue_Enqueue(queue_t* q, int value) {
   tmp->next  = NULL;
   pthread_mutex_lock(&q->tail_lock);
   q->tail->next = tmp;
-  q->tail = tmp;
+  q->tail       = tmp;
   pthread_mutex_unlock(&q->tail_lock);
 }
 int Queue_Dequeue(queue_t* q, int* value) {
   pthread_mutex_lock(&q->head_lock);
-  node_t* tmp = q->head;
+  node_t* tmp      = q->head;
   node_t* new_head = tmp->next;
   if (new_head == NULL) {
     pthread_mutex_unlock(&q->head_lock);

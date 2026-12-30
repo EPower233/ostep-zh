@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
+import { useBookUI } from './book-ui'
+const { english, tr } = useBookUI()
 type GuideEntry=[number,string,string]
 type Quiz=[string,string,string,string?]
 const props = defineProps<{ entries: GuideEntry[], current: string, mobile?: boolean, quiz:Quiz[], question:string }>()
@@ -9,6 +11,32 @@ const raw=computed(()=>props.quiz.map(([id,number,section,label])=>({id,number,s
 const sections=computed(()=>[...new Set(raw.value.map(q=>q.section))])
 const group=ref('')
 const questions=computed(()=>sections.value.length>1 ? raw.value.filter(q=>q.section===(group.value||sections.value[0])) : raw.value)
+const lookup = computed(() => tr(questions.value[0]?.label + '速查', questions.value[0]?.label === '答案' ? 'Answers' : 'Exercises'))
+const itemName = (label:string) => tr(label, label === '答案' ? 'Answer' : 'Exercise')
+const sectionsEn: Record<string, string> = {
+  '复习题': 'Review Questions', '补充练习': 'Supplementary Exercises', '上机项目': 'Computer Projects',
+  '计算与探索': 'Computations and Explorations', '写作项目': 'Writing Projects', '练习': 'Exercises',
+  '自我检测答案': 'Answers to Check Yourself', '自测题': 'Check Yourself', '自学': 'Self-Study',
+  '热身题': 'Warmups', '作业题': 'Homework Exercises', '考试题': 'Exam Problems',
+  '附加题': 'Bonus Problems', '研究题': 'Research Problems', '基础题': 'Basics',
+  '作业': 'Homework', '作业（编码）': 'Homework (Code)', '作业（模拟）': 'Homework (Simulation)', '作业（测量）': 'Homework (Measurement)'
+}
+function sectionName(name:string) {
+  if (!name) return tr('开篇', 'Opening')
+  return tr(name, sectionsEn[name] || name.replace(/^第\s*([\d.]+)\s*节$/, 'Section $1').replace(/^附录\s*/, 'Appendix '))
+}
+function linkInfo(link: HTMLAnchorElement) {
+  const label = link.querySelector(english.value ? '.book-local-en' : '.book-local-zh') || link
+  let text = label.textContent?.trim() || tr('查看', 'View')
+  // Handwritten manuscript links are single-language, even on paired pages.
+  if (english.value) {
+    text = text.replace(/^(?:查看(?:练习题|自测)?答案|答案)$/, 'View answer')
+      .replace(/^(?:返回原题|返回习题)/, 'Back to exercise')
+      .replace(/^练习题/, 'Practice problem')
+    if (text === 'Answer') text = 'View answer'
+  } else if (text === '答案') text = '查看答案'
+  return { href: link.href, text }
+}
 const range=computed(()=>{
   const a=questions.value
   return a.length>1?a[0].number+'–'+a[a.length-1].number:a[0]?.number
@@ -20,15 +48,15 @@ const selected=computed(()=>{
 const active=computed(()=>questions.value[selected.value])
 const example=computed(()=>{
   const key=questions.value[0]?.number
-  return key ? '如 '+key : '输入题号'
+  return key ? tr('如 ', 'e.g. ') + key : tr('输入题号', 'Enter a number')
 })
 const links=computed(()=>{
   if(!active.value||typeof document==='undefined')return []
   const key=CSS.escape(active.value.id)
   const linked=document.querySelectorAll<HTMLAnchorElement>('.reading-text .book-links[data-question="'+key+'"] a[href], .reading-text a.book-ref[data-question="'+key+'"]')
-  if (linked.length) return Array.from(linked,a=>({href:a.href,text:a.querySelector('.book-local-zh')?.textContent||a.textContent||'查看'}))
+  if (linked.length) return Array.from(linked,linkInfo)
   const row=document.getElementById(active.value.id)?.closest('.book-row')
-  return Array.from(row?.querySelectorAll<HTMLAnchorElement>('.book-links a[href]')||[],el=>({href:el.href,text:el.querySelector('.book-local-zh')?.textContent||el.textContent||'查看'}))
+  return Array.from(row?.querySelectorAll<HTMLAnchorElement>('.book-links a[href]')||[],linkInfo)
 })
 const switchable = computed(() => props.mobile && !!questions.value.length && headings.value.length > 3)
 const showNumbers = ref(false)
@@ -40,6 +68,9 @@ const visible = computed(() => questions.value.slice(start.value, start.value + 
 const area = ref<HTMLElement>()
 const number = ref('')
 const error = ref('')
+const errorText = computed(() => error.value === 'empty' ? tr('请输入题号', 'Enter a number.')
+  : error.value === 'ambiguous' ? tr('请填写完整题号', 'Enter the full number.')
+  : tr('本组没有这个编号（'+range.value+'）', 'No match in this group ('+range.value+').'))
 const grid = ref<HTMLElement>()
 
 function prepare() {
@@ -74,7 +105,7 @@ watch([selected, () => props.current], async ([idx]) => {
 }, { immediate: true })
 
 function normal(input:string){
-  return input.normalize('NFKC').toLowerCase().trim().replace(/^(?:ex(?:ercise)?|problem|习题|练习题?|思考题|答案|第|#)\s*/,'')
+  return input.normalize('NFKC').toLowerCase().trim().replace(/^(?:ex(?:ercise)?|problem|answer|习题|练习题?|思考题|答案|第|#)\s*/,'')
            .replace(/\s*题$/,'').replace(/[–—−]/g,'-').replace(/\s+/g,'').replace(/^0+(?=\d)/,'')
 }
 async function jump() {
@@ -83,7 +114,7 @@ async function jump() {
   const exact=list.filter(([n])=>n===key)
   const hits=exact.length?exact:list.filter(([n])=>/^\d+[a-z]?$/.test(key) && n.split(/[.-]/).at(-1)===key)
   if (!key || hits.length!==1) {
-    error.value = !key?'请输入题号':hits.length>1?'请填写完整题号':'本组没有这个编号（'+range.value+'）'
+    error.value = !key ? 'empty' : hits.length>1 ? 'ambiguous' : 'missing'
     return
   }
   const idx=hits[0][1]
@@ -95,13 +126,13 @@ async function jump() {
 </script>
 
 <template>
-  <nav class="book-guide" :class="{ 'guide-sheet': mobile }" aria-label="本节目录">
-    <div v-if="switchable" class="guide-choice" role="group" aria-label="导航内容">
-      <button type="button" :aria-pressed="!showNumbers" @click="showNumbers=false">小节标题</button>
-      <button type="button" :aria-pressed="showNumbers" @click="showNumbers=true">{{ questions[0].label }}速查</button>
+  <nav class="book-guide" :class="{ 'guide-sheet': mobile }" :aria-label="tr('本节目录', 'On this page')">
+    <div v-if="switchable" class="guide-choice" role="group" :aria-label="tr('导航内容', 'Navigation')">
+      <button type="button" :aria-pressed="!showNumbers" @click="showNumbers=false">{{ tr('小节标题', 'Headings') }}</button>
+      <button type="button" :aria-pressed="showNumbers" @click="showNumbers=true">{{ lookup }}</button>
     </div>
     <template v-if="headings.length">
-      <h2 v-if="!mobile">本节目录</h2>
+      <h2 v-if="!mobile">{{ tr('本节目录', 'On this page') }}</h2>
       <div v-show="!switchable || !showNumbers" ref="area" class="guide-list" :class="{ 'has-grid': questions.length }">
         <a v-for="[level,id,label] in headings" :key="id" :href="'#'+encodeURIComponent(id)"
            :aria-current="current === id ? 'location' : undefined"
@@ -110,33 +141,33 @@ async function jump() {
     </template>
     <div v-if="questions.length" v-show="!switchable || showNumbers" class="guide-questions">
       <div class="guide-head">
-        <h2>{{ questions[0].label }}速查</h2>
-        <span>{{ range }} · {{ questions.length }} 题</span>
+        <h2>{{ lookup }}</h2>
+        <span>{{ range }} · {{ tr(questions.length + ' 题', questions.length + ' total') }}</span>
       </div>
-      <select v-if="sections.length>1" v-model="group" class="guide-group" aria-label="选择题组">
-        <option v-for="(name,i) in sections" :key="i" :value="name">{{name||'开篇'}}</option>
+      <select v-if="sections.length>1" v-model="group" class="guide-group" :aria-label="tr('选择题组', 'Choose a group')">
+        <option v-for="(name,i) in sections" :key="i" :value="name">{{sectionName(name)}}</option>
       </select>
       <form class="guide-jump" @submit.prevent="jump">
         <input v-model="number" type="text" maxlength="40" :placeholder="example" enterkeyhint="go"
-              aria-label="输入题号" :aria-invalid="!!error" autocomplete="off" @input="error = ''">
-        <button type="submit">跳转</button>
+              :aria-label="tr('输入题号', 'Enter a number')" :aria-invalid="!!error" autocomplete="off" @input="error = ''">
+        <button type="submit">{{ tr('跳转', 'Go') }}</button>
       </form>
-      <div v-if="error" role="status" class="guide-error">{{error}}</div>
+      <div v-if="error" role="status" class="guide-error">{{errorText}}</div>
       <div v-if="active" class="guide-current">
-        <span>当前{{ active.label }} {{ active.number }}</span>
+        <span>{{ tr('当前', '') + itemName(active.label) }} {{ active.number }}</span>
         <a v-for="link in links" :key="link.href" :href="link.href" @click="emit('choose')">
-          {{ link.text === '答案' ? '查看答案' : link.text }}
+          {{ link.text }}
         </a>
       </div>
       <div ref="grid" class="guide-grid" :class="{long}">
         <a v-for="q in visible" :key="q.id+'-'+q.number" :href="'#'+encodeURIComponent(q.id)"
-          :aria-label="q.label+' '+q.number" :aria-current="active === q ? 'location' : undefined"
+          :aria-label="itemName(q.label)+' '+q.number" :aria-current="active === q ? 'location' : undefined"
           @click="emit('choose')">{{q.number}}</a>
       </div>
       <div class="guide-page" v-if="questions.length > size">
-        <button :disabled="page === 0" aria-label="前一组" @click="page--">←</button>
+        <button :disabled="page === 0" :aria-label="tr('前一组', 'Previous group')" @click="page--">←</button>
         <span aria-live="polite">{{ visible[0]?.number }} – {{ visible[visible.length-1]?.number }}</span>
-        <button :disabled="start+size >= questions.length" aria-label="后一组" @click="page++">→</button>
+        <button :disabled="start+size >= questions.length" :aria-label="tr('后一组', 'Next group')" @click="page++">→</button>
       </div>
     </div>
   </nav>

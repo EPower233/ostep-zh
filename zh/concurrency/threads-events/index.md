@@ -122,10 +122,10 @@ int main(void) {
 
 ````c:no-line-numbers
 struct aiocb {
-  int aio_fildes; /* File descriptor */
-  off_t aio_offset; /* File offset */
+  int            aio_fildes; /* File descriptor */
+  off_t          aio_offset; /* File offset */
   volatile void* aio_buf;    /* Location of buffer */
-  size_t aio_nbytes; /* Length of transfer */
+  size_t         aio_nbytes; /* Length of transfer */
 };
 ````
 
@@ -196,7 +196,7 @@ int aio_error(const struct aiocb* aiocbp);
 
 ````c:no-line-numbers
 int rc = read(fd, buffer, size);
-rc = write(sd, buffer, size);
+rc     = write(sd, buffer, size);
 ````
 
 如你所见，在一个多线程程序中，做这种工作很容易。当 `read()` 最终返回时，代码立即知道要写入哪个套接字，因为该信息位于线程堆栈中（在变量 `sd` 中）。

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { useBookUI } from './book-ui'
 import { useRoute } from 'vitepress'
 
+const { tr } = useBookUI()
 const dialog = ref<HTMLDialogElement>()
 const stage = ref<HTMLElement>()
 const source = shallowRef<HTMLImageElement>()
@@ -15,7 +17,7 @@ const plateSrc = computed(() => {
 const plateTitle = computed(() => {
   const image = source.value
   const label = image?.dataset.enlarge && image.closest('figure')?.querySelector('figcaption strong')
-  return (label && label.textContent?.trim()) || image?.alt || '插图'
+  return (label && label.textContent?.trim()) || image?.alt || tr('插图', 'Figure')
 })
 const failed = ref(false)
 const route = useRoute()
@@ -192,26 +194,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" class="book-plate-viewer" aria-label="查看插图"
-    aria-description="按加减键缩放，方向键移动，0 查看全图，W 适合宽度，D 查看细节，Esc 关闭"
+  <dialog ref="dialog" class="book-plate-viewer" :aria-label="tr('查看插图', 'Figure viewer')"
+    :aria-description="tr('按加减键缩放，方向键移动，0 查看全图，W 适合宽度，D 查看细节，Esc 关闭', 'Use + and − to zoom, arrow keys to pan, 0 to fit the whole figure, W to fit the width, D for details, and Esc to close.')"
     @close="!dialog?.open && reset()" @keydown.stop="keys">
     <div class="bar">
       <span class="caption" :title="plateTitle">{{ plateTitle }}</span>
       <div class="controls">
-        <button type="button" aria-label="缩小" title="缩小 (−)" :disabled="zoom <= 0.5" @click="change(0.8)">−</button>
-        <output title="相对于全图的缩放比例">{{ Math.round(zoom * 100) }}%</output>
-        <button type="button" aria-label="放大" title="放大 (+)" :disabled="zoom >= maxZoom" @click="change(1.25)">+</button>
-        <button type="button" title="查看全图 (0)" @click="fit()">全图</button>
-        <button v-if="widthZoom > 1.005" type="button" title="适合宽度 (W)" @click="fit(true)">适合宽度</button>
-        <button v-else type="button" title="查看细节 (D)，也可在图中双击" @click="detail()">看细节</button>
-        <button type="button" autofocus title="关闭 (Esc)" @click="dialog?.close()">关闭</button>
+        <button type="button" :aria-label="tr('缩小', 'Zoom out')" :title="tr('缩小 (−)', 'Zoom out (−)')" :disabled="zoom <= 0.5" @click="change(0.8)">−</button>
+        <output :title="tr('相对于全图的缩放比例', 'Zoom relative to the full figure')">{{ Math.round(zoom * 100) }}%</output>
+        <button type="button" :aria-label="tr('放大', 'Zoom in')" :title="tr('放大 (+)', 'Zoom in (+)')" :disabled="zoom >= maxZoom" @click="change(1.25)">+</button>
+        <button type="button" :title="tr('查看全图 (0)', 'Fit the whole figure (0)')" @click="fit()">{{ tr('全图', 'Fit') }}</button>
+        <button v-if="widthZoom > 1.005" type="button" :title="tr('适合宽度 (W)', 'Fit to width (W)')" @click="fit(true)">{{ tr('适合宽度', 'Fit width') }}</button>
+        <button v-else type="button" :title="tr('查看细节 (D)，也可在图中双击', 'View details (D or double-click the figure)')" @click="detail()">{{ tr('看细节', 'Details') }}</button>
+        <button type="button" autofocus :title="tr('关闭 (Esc)', 'Close (Esc)')" @click="dialog?.close()">{{ tr('关闭', 'Close') }}</button>
       </div>
     </div>
     <div ref="stage" class="stage" :class="{ movable, dragging }"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"
       @lostpointercapture="up" @wheel.prevent="wheel" @touchmove.prevent
       @dblclick="detail">
-      <span v-if="failed" role="alert">插图加载失败</span>
+      <span v-if="failed" role="alert">{{ tr('插图加载失败', 'Could not load the figure.') }}</span>
       <img v-else-if="source" :src="plateSrc" :alt="plateTitle" draggable="false"
         :class="{ 'taocp-diagram-raster': diagram }"
         :style="{

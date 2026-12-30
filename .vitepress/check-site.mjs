@@ -162,7 +162,7 @@ export function audit(vp, slug, parserRoot = vp) {
         if (tag === 'merror' || /(?:^|\s)(?:katex-error|math-error|mjx-merror|mathjax-error)(?:\s|$)/i.test(cls) || a['data-mjx-error'] !== undefined)
           fail('mathError',page,snippet(a.title || a['data-mjx-error'] || cls || tag))
         if (legacy.test(cls)) fail('oldScroll',page,snippet(cls))
-        if (oldComponents.test(tag) || 'v-pre' in a || 'v-html' in a || 'v-if' in a || 'v-for' in a ||
+        if ((oldComponents.test(tag) && !(tag==='template' && 'data-listing-alt' in a)) || 'v-pre' in a || 'v-html' in a || 'v-if' in a || 'v-for' in a ||
           'v-bind' in a || 'v-on' in a || ':src' in a || ':href' in a)
           fail('uncompiledElement',page,snippet('<'+tag+' '+Object.keys(a).join(' ')+'>'))
         if (!skip && (/^(?:code|pre|samp|kbd|svg|math|script|style)$/.test(tag) || cls.startsWith('katex'))) skip = depth

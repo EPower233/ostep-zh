@@ -2,12 +2,13 @@
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vitepress'
 import { passage, target, type Target } from './answer-passage'
+import { useBookUI } from './book-ui'
 
 const panel = ref<HTMLDialogElement>()
 const article = ref<HTMLElement>()
 const active = shallowRef<Target>()
 const status = ref<'loading' | 'failed' | 'excerpt' | ''>('')
-const english = ref(false)
+const { english, tr } = useBookUI()
 const names = {
   question: ['原题', 'Question'], answer: ['答案', 'Answer'],
   solution: ['题解', 'Solution'], manual: ['手册', 'Manual']
@@ -80,7 +81,6 @@ function refresh(root: HTMLElement | null) {
   if (current !== root) reset()
   if (!root || !panel.value?.showModal || !import.meta.env.PROD) return
   current = root
-  english.value = document.documentElement.dataset.bookLanguage === 'en'
   for (const link of root.querySelectorAll<HTMLAnchorElement>('.book-links a[href], a.book-ref[data-question][href]')) {
     const group = link.closest('.book-links') || link
     let button = placed.get(group)
@@ -107,6 +107,7 @@ function refresh(root: HTMLElement | null) {
   }
 }
 const route = useRoute()
+watch(english, () => refresh(current))
 watch(() => route.path, reset)
 onBeforeUnmount(reset)
 defineExpose({ refresh })
@@ -114,17 +115,17 @@ defineExpose({ refresh })
 
 <template>
   <dialog ref="panel" class="reading-panel answer-preview"
-    :aria-label="english ? 'Preview' : '原位预览'" @close="clear" @click.self="panel?.close()">
+    :aria-label="tr('原位预览', 'Preview')" @close="clear" @click.self="panel?.close()">
     <div class="panel-top">
       <strong v-if="active">{{ names[active.kind][english ? 1 : 0] }}</strong>
-      <a v-if="active" :href="active.href" @click.exact="panel?.close()">{{ english ? 'Open full text' : '打开全文' }}</a>
-      <button type="button" autofocus :aria-label="english ? 'Close and return' : '关闭并返回'" @click="panel?.close()">×</button>
+      <a v-if="active" :href="active.href" @click.exact="panel?.close()">{{ tr('打开全文', 'Open full text') }}</a>
+      <button type="button" autofocus :aria-label="tr('关闭并返回', 'Close and return')" @click="panel?.close()">×</button>
     </div>
     <div class="panel-body vp-doc">
-      <p v-if="status === 'loading'" role="status">{{ english ? 'Loading…' : '正在载入…' }}</p>
-      <p v-if="status === 'failed'" role="status">{{ english ? 'Preview unavailable. Open the full text above.' : '暂时无法预览，请使用上方的“打开全文”。' }}</p>
+      <p v-if="status === 'loading'" role="status">{{ tr('正在载入…', 'Loading…') }}</p>
+      <p v-if="status === 'failed'" role="status">{{ tr('暂时无法预览，请使用上方的“打开全文”。', 'Preview unavailable. Open the full text above.') }}</p>
       <div ref="article" :class="{ 'reading-text': active }" />
-      <p v-if="status === 'excerpt'" class="answer-excerpt">{{ english ? 'Excerpt only. Open the full text above to read more.' : '此处为节选，完整内容见上方“打开全文”。' }}</p>
+      <p v-if="status === 'excerpt'" class="answer-excerpt">{{ tr('此处为节选，完整内容见上方“打开全文”。', 'Excerpt only. Open the full text above to read more.') }}</p>
     </div>
   </dialog>
 </template>
@@ -143,7 +144,9 @@ defineExpose({ refresh })
 }
 .vp-doc .reading-text div.book-links button.answer-peek { margin-inline-start: 0 }
 .answer-peek::before { content: "预览" }
-html[data-book-language="en"] .answer-peek::before { content: "Preview" }
+html[lang|="en"] .answer-peek::before { content: "Preview" }
+html[lang|="en"] p.book-links .book-local-zh,
+html:not([lang|="en"]) p.book-links .book-local-en { display: none }
 .vp-doc .reading-text button.answer-peek:is(:hover,:focus-visible) {
   color: var(--vp-c-brand-1);
   background: var(--vp-c-bg-soft);

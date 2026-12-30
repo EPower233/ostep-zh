@@ -61,7 +61,7 @@ function snippet(text, terms) {
 
 // Yields the matching titles first. Each subsequent call to next() requests only
 // enough passages for one more page. Read, parse and intersect everything off the UI thread.
-export async function* search(read, raw, group = '') {
+export async function* search(read, raw, group = '', english = false) {
   const q = parseQuery(raw)
   if (!q.selected.length) {
     yield { hits: [], more: false }
@@ -72,15 +72,17 @@ export async function* search(read, raw, group = '') {
   const pageOf = id => pages[findBlock(starts, id)]
   const matches = value => q.terms.every(term => value.includes(term))
   const eligible = page => !group || page[3] === group
+  const preferEnglish = english && !/\p{Script=Han}/u.test(q.text)
+  const languageScore = page => preferEnglish && page[4] === 'en' ? 1 : 0
 
   function result(id, anchor, label, body = '') {
-    const [, url, page, group, lang] = pageOf(id)
+    const [, url, page, group, lang, titleEn] = pageOf(id)
     const suffix = anchor.match(/^p-(\d+)$/)
     return {
       url: url + '#' + encodeURIComponent(anchor),
       group, lang,
-      context: label === page ? '' : page,
-      title: label + (suffix ? ' · 第 ' + suffix[1] + ' 页' : ''),
+      context: label === page ? '' : (english && titleEn || page),
+      title: label + (suffix ? (english ? ' · p. ' + suffix[1] : ' · 第 ' + suffix[1] + ' 页') : ''),
       snippet: snippet(body, q.terms)
     }
   }
@@ -93,7 +95,7 @@ export async function* search(read, raw, group = '') {
     const plain = name.replace(/^[*\d.]+\s+/, '')
     const score = (plain === q.text ? 30 : plain.startsWith(q.text) ? 15 : 0)
       + (id === page[0] ? 10 : 0) - (/答案|解答|answers/i.test(page[2]) ? 8 : 0)
-    titles.push({ id, label, anchor, score })
+    titles.push({ id, label, anchor, score: score + languageScore(page) })
   }
   titles.sort((a, b) => b.score - a.score || a.label.length - b.label.length || a.id - b.id)
   if (titles.length) {
@@ -118,7 +120,7 @@ export async function* search(read, raw, group = '') {
     const score = lists.reduce((n, list) => n + list.get(id), 0) / lists.length
       - (/索引|\bindex\b/i.test(page[2]) || page[1].endsWith('/') ? 5 : 0)
       - (/答案|解答|answers/i.test(page[2]) ? 1 : 0)
-    body.push({ id, score })
+    body.push({ id, score: score + languageScore(page) })
   }
   body.sort((a, b) => b.score - a.score || a.id - b.id)
   const ranked = titles.concat(body)

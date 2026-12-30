@@ -21,10 +21,15 @@ function indexPages() {
 
 const format = 'epower-reading-marks'
 export const maxBytes = 16 * 1024 * 1024
-const byteError = '备份文件超过 16 MB，未作更改。'
-const wrongBook = '这份备份不属于本书，未作更改。'
-const badFormat = '无法识别备份格式或版本，未作更改。'
-const countError = '备份记录过多，未作更改。'
+// Preserve the original Error.message for standalone callers. The panel
+// chooses the display language, even when it changes after a failed import.
+export class BackupError extends Error {
+  constructor(message: string, readonly english: string) { super(message) }
+}
+const byteError = () => new BackupError('备份文件超过 16 MB，未作更改。', 'The backup exceeds 16 MB. No changes were made.')
+const wrongBook = () => new BackupError('这份备份不属于本书，未作更改。', 'This backup belongs to another book. No changes were made.')
+const badFormat = () => new BackupError('无法识别备份格式或版本，未作更改。', 'Unknown backup format or version. No changes were made.')
+const countError = () => new BackupError('备份记录过多，未作更改。', 'The backup has too many entries. No changes were made.')
 const fields = 'page title heading label piece child file top section sectionRow row legacyRow note quote'
 
 function shape(value: unknown, fields: string): value is Record<string, unknown> {
@@ -77,10 +82,11 @@ function fromNotes(value: unknown) {
 }
 
 function checked(list: unknown[], convert: (v: unknown) => ReadingMark | undefined) {
-  if (list.length > 50_000) throw Error(countError)
+  if (list.length > 50_000) throw countError()
   return list.map((item, index) => {
     const mark = convert(item)
-    if (!mark) throw Error('第 ' + (index + 1) + ' 条书签格式或位置无效，请核对书籍和文件。未作更改。')
+    if (!mark) throw new BackupError('第 ' + (index + 1) + ' 条书签格式或位置无效，请核对书籍和文件。未作更改。',
+      'Bookmark ' + (index + 1) + ' has an invalid format or location. Check the book and file. No changes were made.')
     return mark
   })
 }
@@ -88,31 +94,31 @@ function checked(list: unknown[], convert: (v: unknown) => ReadingMark | undefin
 export function packMarks(marks: ReadingMark[]) {
   const data = { format, version: 1, book: settings.slug, marks: checked(marks, native) }
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json;charset=utf-8' })
-  if (blob.size > maxBytes) throw Error(byteError)
+  if (blob.size > maxBytes) throw byteError()
   return blob
 }
 
 export async function unpackMarks(file: Blob) {
-  if (file.size > maxBytes) throw Error(byteError)
+  if (file.size > maxBytes) throw byteError()
   let data: unknown
   try {
     const bytes = await file.arrayBuffer()
     data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-  } catch { throw Error('无法读取 JSON 文件，请检查文件是否完整。未作更改。') }
+  } catch { throw new BackupError('无法读取 JSON 文件，请检查文件是否完整。未作更改。', 'Could not read the JSON file. Check that the file is complete. No changes were made.') }
 
   if (Array.isArray(data)) {
-    if (settings.type !== 'blocks' || !data.length) throw Error(badFormat)
+    if (settings.type !== 'blocks' || !data.length) throw badFormat()
     return checked(data, fromBlocks)
   }
   if (!shape(data, 'format version book marks') || data.version !== 1 || !Array.isArray(data.marks))
-    throw Error(badFormat)
+    throw badFormat()
   if (data.format === format) {
-    if (data.book !== settings.slug) throw Error(wrongBook)
+    if (data.book !== settings.slug) throw wrongBook()
     return checked(data.marks, native)
   }
-  if (data.format !== undefined || settings.type !== 'markdown') throw Error(badFormat)
+  if (data.format !== undefined || settings.type !== 'markdown') throw badFormat()
   const title = (settings as { legacyTitle?: string }).legacyTitle || settings.title
-  if (data.book !== JSON.stringify([withBase('/'), title])) throw Error(wrongBook)
+  if (data.book !== JSON.stringify([withBase('/'), title])) throw wrongBook()
   return checked(data.marks, fromNotes)
 }
 

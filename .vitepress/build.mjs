@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { buildSearch } from './search/build.mjs'
 import { paperTables } from './paper-tables.mjs'
+import { printEdition } from './book-print.mjs'
 
 const root = process.cwd()
 const workers = process.env.BOOK_BUILD_WORKERS
@@ -16,14 +17,13 @@ if (!Number.isInteger(workers) || workers < 1) {
 }
 
 // The reader and its print view share the rendered Markdown and the exact
-// same stylesheets. A separate, script-free document also works if the
+// same stylesheets. The complete document works without scripting if the
 // browser cannot load a later block. It is never prefetched by the reader.
-function fullPage(stage, dist, base, page, fonts) {
+function fullPage(stage, dist, base, page, fonts, edition) {
   const shell = readFileSync(join(dist, page), 'utf8')
   const html = readFileSync(join(stage, 'full', page), 'utf8')
-  const title = shell.match(/<title>[^<]+<\/title>/)?.[0]
   const styles = shell.match(/<link\b[^>]+rel="[^"]*stylesheet"[^>]*>/g)
-  if (!title || !styles?.length) throw new Error('Missing page title or stylesheet in ' + page)
+  if (!styles?.length) throw new Error('Missing page stylesheet in ' + page)
   const content = paperTables(html.slice(html.indexOf('<main>'), html.lastIndexOf('</body>')))
     .replaceAll(' loading="lazy"', '')
     .replace(/ tabindex="0"(?: role="button")? aria-haspopup="dialog"/g, '')
@@ -38,19 +38,20 @@ function fullPage(stage, dist, base, page, fonts) {
       )
     writeFileSync(join(dist, page), shell.replace('</title>', '</title>\n    ' + links.join('\n    ')))
   }
+  const { language, head, header } = edition.chapter(page, canonical, content)
   const body = `<!doctype html>
-<html lang="zh-CN">
+<html lang="${language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-${title}
+${head}
 ${shell.match(/<link\b[^>]*rel="icon"[^>]*>/)?.[0] || ''}
 <link rel="canonical" href="${canonical}">
 ${styles.join('\n')}
 </head>
 <body class="book-print">
-<header><a href="${canonical}">返回阅读版</a><a href="${base}">全书目录</a></header>
+${header}
 ${content}
 </body></html>`
   const target = join(dist, 'print', page)
@@ -83,7 +84,10 @@ try {
     /^KaTeX_(?:Main-Regular|Math-Italic)\..+\.woff2$/.test(name)
   )
   const files = readdirSync(join(stage, 'checks'), { recursive: true }).filter((f) => f.endsWith('.json'))
-  const expected = JSON.parse(readFileSync(join(root, '.vitepress/book-catalog.json'),'utf8')).pages
+  const catalog=JSON.parse(readFileSync(join(root,'.vitepress/book-catalog.json'),'utf8'))
+  const settings=JSON.parse(readFileSync(join(root,'.vitepress/book-settings.json'),'utf8'))
+  const edition = printEdition(root, catalog, settings, config.site.base)
+  const expected = catalog.pages
   if (!files.length || files.length !== expected.length)
     throw new Error(`Rendered ${files.length} of ${expected.length} book pages`)
   let count = 0,
@@ -92,13 +96,11 @@ try {
     const { page, parts } = JSON.parse(readFileSync(join(stage, 'checks', file), 'utf8'))
     count += parts.length - 1
     largest = Math.max(largest, parts[0][0])
-    fullPage(stage, dist, config.site.base, page, fonts)
+    fullPage(stage, dist, config.site.base, page, fonts, edition)
   }
   if (count) cpSync(join(stage, 'parts'), join(dist, 'reading'), { recursive: true })
   console.log(`Reader: ${files.length} pages, ${count} deferred blocks, largest opening ${largest} bytes.`)
   await buildSearch(root, join(stage, 'full'), { outputDir: join(dist, 'book-search') })
-  const catalog=JSON.parse(readFileSync(join(root,'.vitepress/book-catalog.json'),'utf8'))
-  const settings=JSON.parse(readFileSync(join(root,'.vitepress/book-settings.json'),'utf8'))
   if (settings.downloads) for (const page of catalog.pages) {
     if (page.lang==='bi' || !Array.isArray(settings.markdownDownloads) || !settings.markdownDownloads.includes(page.path)) continue
     const file = join(dist,'manuscript',page.path)
@@ -111,6 +113,7 @@ try {
   if (existsSync(join(root,'.vitepress/aliases.mjs'))) {
     const {aliases}=await import('./aliases.mjs')
     aliases(root,dist,config.site.base)
+    edition.indexes(dist)
   }
   if (process.env.EDITION_LOG) {
     const dest = process.env.EDITION_LOG

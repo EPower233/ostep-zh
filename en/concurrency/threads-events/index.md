@@ -126,10 +126,10 @@ For example, let us examine the interface provided on a Mac (other systems have 
 
 ````c:no-line-numbers
 struct aiocb {
-  int aio_fildes;  // File descriptor
-  off_t aio_offset;  // File offset
+  int            aio_fildes;  // File descriptor
+  off_t          aio_offset;  // File offset
   volatile void* aio_buf;     // Location of buffer
-  size_t aio_nbytes;  // Length of transfer
+  size_t         aio_nbytes;  // Length of transfer
 };
 ````
 
@@ -200,7 +200,7 @@ To make this point more concrete, let’s look at a simple example in which a th
 
 ````c:no-line-numbers
 int rc = read(fd, buffer, size);
-rc = write(sd, buffer, size);
+rc     = write(sd, buffer, size);
 ````
 
 As you can see, in a multi-threaded program, doing this kind of work is trivial; when the `read()` finally returns, the code immediately knows which socket to write to because that information is on the stack of the thread (in the variable `sd`).

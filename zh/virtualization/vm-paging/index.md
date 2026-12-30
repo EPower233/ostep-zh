@@ -117,8 +117,8 @@ movl 21, %eax
 为此，硬件必须知道当前正在运行的进程的页表的位置。现在让我们假设一个页表基址寄存器（page-table base register）包含页表的起始位置的物理地址。为了找到想要的 PTE 的位置，硬件将执行以下功能：
 
 ````c:no-line-numbers
-VPN     = (VirtualAddress & VPN_MASK) >> SHIFT
-PTEAddr = PageTableBaseRegister + (VPN * sizeof(PTE))
+VPN = (VirtualAddress & VPN_MASK) >> SHIFT PTEAddr
+    = PageTableBaseRegister + (VPN * sizeof(PTE))
 ````
 
 在我们的例子中，`VPN_MASK` 将被设置为 `0x30`（十六进制 30，或二进制 110000），它从完整的虚拟地址中挑选出 VPN 位；`SHIFT` 设置为 4（偏移量的位数），这样我们就可以将 VPN 位向右移动以形成正确的整数虚拟页码。例如，使用虚拟地址 21（010101），掩码将此值转换为 010000，移位将它变成 01，或虚拟页 1，正是我们期望的值。然后，我们使用该值作为页表基址寄存器指向的 PTE 数组的索引。
@@ -126,8 +126,7 @@ PTEAddr = PageTableBaseRegister + (VPN * sizeof(PTE))
 一旦知道了这个物理地址，硬件就可以从内存中获取 PTE，提取 PFN，并将它与来自虚拟地址的偏移量连接起来，形成所需的物理地址。具体来说，你可以想象 PFN 被 `SHIFT` 左移，然后与偏移量进行逻辑或运算，以形成最终地址，如[图 18.6](#fig-18-6) 所示。
 
 ````c:no-line-numbers
-offset   = VirtualAddress & OFFSET_MASK
-PhysAddr = (PFN << SHIFT) | offset
+offset = VirtualAddress& OFFSET_MASK PhysAddr = (PFN << SHIFT) | offset
 ````
 
 最后，硬件可以从内存中获取所需的数据并将其放入寄存器 `eax`。程序现在已成功从内存中加载了一个值！
