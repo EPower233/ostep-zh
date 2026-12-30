@@ -484,7 +484,8 @@ html:has(.reading-panel[open]) { overflow: hidden }
   gap: 6px;
   border-top: 1px solid var(--vp-c-divider);
 }
-.reader-marks .mark-target { text-align: left; padding-block: 10px; min-width: 0 }
+.reader-marks .mark-target { text-align: left; padding-block: 10px; min-width: 0; flex: 1 1 0 }
+.reader-marks .note-field { min-width: 0; overflow-wrap: anywhere }
 .reader-marks .mark-target span { display: block; font-size: 13px; color: var(--vp-c-text-2) }
 .reader-marks .remove-mark { flex: none; width: 40px; font-size: 20px; color: var(--vp-c-text-2) }
 .reader-marks .mark-privacy { margin-top: 10px; font-size: 12px; padding-top: 10px; flex-wrap: wrap }

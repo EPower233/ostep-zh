@@ -87,6 +87,10 @@ html[data-book-language="bi"] .book-twin .chapter-subtitle { display:none }
 
 .Layout .VPNavBar.has-sidebar .content-body { background-color:var(--vp-nav-bg-color, var(--vp-c-bg)); transition-property:color,border-color }
 .vp-doc .book-row .clrs-trace .cfp { padding-bottom:4px }
+/* KaTeX projects its 0.4em bottom padding outside the inline math unit. */
+@media screen {
+  .vp-doc .book-row .clrs-trace .cfp:has(> .katex .math-unit) { padding-bottom: .55em }
+}
 .vp-doc .reading-text .book-row > .book-links { display:flex; align-items:center; flex-wrap:wrap; gap:.55em 1.1em; font-size:.9em; margin:.35em 0 .9em }
 
 @media (min-width:960px) and (max-width:1279px) {
