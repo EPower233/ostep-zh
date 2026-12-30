@@ -17,7 +17,15 @@ function numbered(pre, numbers) {
     const label=lineNumbers[n++]
     return label?match+' data-no="'+label+'"':match
   })
-  return {lines, numbered:!!lineNumbers.length}
+  // Mark only highlighted trailing // comments and their deeply indented
+  // continuation lines. Keep every character, even the alignment padding.
+  const aligned=lines.replace(/<span (style="--shiki-light:#6A737D;--shiki-dark:#6A737D")>([ \t]+)(\/\/[^<\n]+)<\/span>(?=<\/span>(?:\n|<\/code>))/g,
+    (match,style,pad,note,at)=>{
+      const before=lines.slice(lines.lastIndexOf('\n',at)+1,at)
+      if(!before.endsWith('</span>') && pad.length<10) return match
+      return '<span class="line-note" '+style+'><span class="alignment-space">'+pad+'</span>'+note+'</span>'
+    })
+  return {lines:aligned, numbered:!!lineNumbers.length}
 }
 function listing(source, lang, pre, numbers) {
   const {lines, numbered:withNumbers}=numbered(pre,numbers)

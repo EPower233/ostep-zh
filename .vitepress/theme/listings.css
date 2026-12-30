@@ -61,3 +61,15 @@
 /* The default GitHub theme uses one comment gray for both backgrounds. */
 .dark .vp-doc .reading-text .book-listing pre.shiki span[style*="--shiki-dark:#6A737D"] { color:#a2b2c5 }
 html:not(.dark) .vp-doc .reading-text .book-listing pre.shiki span[style*="--shiki-light:#6A737D"] { color:#53616e }
+
+/* Printed comment columns collapse to a hanging note on narrow screens.
+   Unwrapped mode retains the typeset alignment and copy uses textContent. */
+.vp-doc .reading-text .book-listing.highlighted-code:not(.fixed-code) pre>code:has(.line-note) {
+  container: sample / inline-size;
+}
+@container sample (width < 64ch) {
+  .vp-doc .reading-text .book-listing pre>code>.line > .line-note {
+    display:block; padding-inline-start:2ch; text-indent:-2ch;
+  }
+  .vp-doc .reading-text .book-listing .line-note > .alignment-space { white-space:normal }
+}
